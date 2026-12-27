@@ -41,6 +41,8 @@ def run_mep_pipeline(
     default_beam_depth_m: float = 0.45,
     default_slab_thickness_m: float = 0.2,
     default_ceiling_height_m: float = 3.0,
+    layer_map_path: str | Path | None = None,
+    units_override: str | None = None,
 ) -> tuple[MEPDesignOutput, dict[str, Path]]:
     """Run Ingestion -> Scope Classification -> Deterministic Rules -> QA/QC -> Exports."""
     in_path = Path(input_path)
@@ -56,6 +58,8 @@ def run_mep_pipeline(
         default_beam_depth_m=default_beam_depth_m,
         default_slab_thickness_m=default_slab_thickness_m,
         default_ceiling_height_m=default_ceiling_height_m,
+        layer_map_path=layer_map_path,
+        units_override=units_override,
     )
 
     # 2. Scope classification & routing

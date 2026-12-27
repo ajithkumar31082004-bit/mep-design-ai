@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import click
 
-from mep_agent.ingestion import ingest_drawing
+from mep_agent.ingestion import ingest_drawing, inspect_dxf
 from mep_agent.models import Discipline
 from mep_agent.pipeline import run_mep_pipeline
 from mep_agent.router import classify_scope
@@ -28,6 +28,8 @@ def main() -> None:
     help="Restrict to specific discipline(s). Omit to auto-classify from drawing.",
 )
 @click.option("--pdf-scale", type=float, default=None, help="Override PDF scale (meters per PDF point).")
+@click.option("--layer-map", type=click.Path(exists=True, path_type=Path), default=None, help="Optional JSON layer-mapping config for custom DXF layer names.")
+@click.option("--units", type=click.Choice(["m", "mm", "cm", "ft", "in"], case_sensitive=False), default=None, help="Override DXF drawing units if $INSUNITS is unset or wrong.")
 @click.option("--matlab", is_flag=True, help="Also export a standalone MATLAB (.m) layout script.")
 @click.option("--floor-to-floor", type=float, default=4.2, show_default=True, help="Default floor-to-floor height (m).")
 @click.option("--beam-depth", type=float, default=0.45, show_default=True, help="Default structural beam depth (m).")
@@ -38,6 +40,8 @@ def run(
     output_dir: Path,
     discipline: tuple[str, ...],
     pdf_scale: float | None,
+    layer_map: Path | None,
+    units: str | None,
     matlab: bool,
     floor_to_floor: float,
     beam_depth: float,
@@ -56,6 +60,8 @@ def run(
         default_beam_depth_m=beam_depth,
         default_slab_thickness_m=slab_thickness,
         default_ceiling_height_m=ceiling_height,
+        layer_map_path=layer_map,
+        units_override=units,
     )
 
     report = design.validation
@@ -75,11 +81,27 @@ def run(
 @main.command()
 @click.argument("input_drawing", type=click.Path(exists=True, path_type=Path))
 @click.option("--pdf-scale", type=float, default=None, help="Override PDF scale (meters per PDF point).")
-def classify(input_drawing: Path, pdf_scale: float | None) -> None:
+@click.option("--layer-map", type=click.Path(exists=True, path_type=Path), default=None, help="Optional JSON layer-mapping config for custom DXF layer names.")
+@click.option("--units", type=click.Choice(["m", "mm", "cm", "ft", "in"], case_sensitive=False), default=None, help="Override DXF drawing units.")
+def classify(input_drawing: Path, pdf_scale: float | None, layer_map: Path | None, units: str | None) -> None:
     """Parse a DXF/PDF drawing and print detected spatial features and discipline routing."""
-    spatial = ingest_drawing(input_drawing, pdf_scale_m_per_pt=pdf_scale)
+    spatial = ingest_drawing(
+        input_drawing,
+        pdf_scale_m_per_pt=pdf_scale,
+        layer_map_path=layer_map,
+        units_override=units,
+    )
     routing = classify_scope(spatial)
     click.echo(json.dumps(routing.model_dump(mode="json"), indent=2))
+
+
+@main.command()
+@click.argument("input_dxf", type=click.Path(exists=True, path_type=Path))
+@click.option("--units", type=click.Choice(["m", "mm", "cm", "ft", "in"], case_sensitive=False), default=None, help="Override DXF drawing units.")
+def inspect(input_dxf: Path, units: str | None) -> None:
+    """Audit a DXF drawing's $INSUNITS, metric span, layer table, entity counts, and sample text."""
+    summary = inspect_dxf(input_dxf, units_override=units)
+    click.echo(json.dumps(summary, indent=2))
 
 
 @main.command()

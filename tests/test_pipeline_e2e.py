@@ -138,3 +138,52 @@ def test_validator_flags_injected_clashes(tmp_path: Path):
     assert "ELEC-AMP-001" in rules
     assert "EXH-MISS-001" in rules
     assert "ELEC-PV-001" in rules
+
+
+def test_hvac_mcc_and_essential_fs_panel_separation(tmp_path: Path):
+    dxf_in = generate_sample_dxf(tmp_path / "mcc_plan.dxf")
+    design, _ = run_mep_pipeline(dxf_in, output_dir=tmp_path / "out_mcc")
+
+    elec = design.results[Discipline.ELECTRICAL]
+    circuits = elec.circuits
+    metrics = elec.metrics
+
+    # Verify HVAC-MCC and ESS-FS-PNL blocks exist on E-POWR-PNL
+    panel_ids = {b.id for b in elec.blocks if b.block_name == "DB_PANEL"}
+    assert {"MDB-01", "HVAC-MCC", "ESS-FS-PNL"}.issubset(panel_ids)
+
+    # Normal mechanical loads (AHU + exhaust fans) on HVAC-MCC with sub-metering & FA shutdown
+    mcc_ckts = [c for c in circuits if c.panel_id == "HVAC-MCC"]
+    assert len(mcc_ckts) == 5  # AHU-01 + 4 mandatory exhaust fans (Toilet, STP, Pump, EV)
+    assert all(c.feeder_class == "hvac_normal" for c in mcc_ckts)
+    assert all(c.fire_alarm_shutdown is True for c in mcc_ckts)
+    assert all(c.sub_metered is True for c in mcc_ckts)
+
+    # Exactly one sub-metered bulk incomer on MDB-01 feeding HVAC-MCC
+    incomers = [c for c in circuits if c.panel_id == "MDB-01" and "HVAC-MCC" in c.load_type]
+    assert len(incomers) == 1
+    assert incomers[0].sub_metered is True
+    assert incomers[0].fire_alarm_shutdown is True
+    assert incomers[0].demand_kw == metrics["hvac_mcc_demand_kw"]
+
+    # No double counting: MDB total demand = general room load + HVAC-MCC bulk incomer
+    assert round(metrics["mdb_general_demand_kw"] + metrics["hvac_mcc_demand_kw"], 2) == metrics["demand_kw"]
+    assert metrics["hvac_sub_metered"] is True
+
+    # Life-safety mechanical fans (SPF + Jet Fans) on ESS-FS-PNL, excluded from FA shutdown
+    ess_ckts = [c for c in circuits if c.panel_id == "ESS-FS-PNL"]
+    assert len(ess_ckts) == 2  # SPF-006 + JF-GRP-008
+    assert all(c.feeder_class == "essential_fire_survival" for c in ess_ckts)
+    assert all(c.fire_alarm_shutdown is False for c in ess_ckts)
+    assert all("Fire-Survival" in c.cable_spec for c in ess_ckts)
+    assert metrics["essential_fs_kw"] == 5.2
+
+    # Negative QA/QC test: wiring a life-safety fan to HVAC-MCC or dropping bulk incomer triggers errors
+    ess_ckts[0].panel_id = "HVAC-MCC"
+    ess_ckts[0].fire_alarm_shutdown = True
+    incomers[0].sub_metered = False
+    bad_report = run_qaqc(design)
+    assert bad_report.passed is False
+    assert "ELEC-FS-001" in bad_report.summary_by_rule
+    assert "ELEC-MCC-001" in bad_report.summary_by_rule
+

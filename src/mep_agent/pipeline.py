@@ -61,13 +61,25 @@ def run_mep_pipeline(
     # 2. Scope classification & routing
     routing = classify_scope(spatial, requested=disciplines)
 
-    # 3. Execute deterministic engines
+    # 3. Execute deterministic engines (HVAC & Plumbing first so Electrical can size HVAC-MCC & ESS-FS-PNL)
     results: dict[Discipline, DisciplineResult] = {}
     equipment_schedule = []
-    for disc in routing.selected_disciplines:
-        res = _DISCIPLINE_RUNNERS[disc](spatial)
+    exec_order = [d for d in routing.selected_disciplines if d != Discipline.ELECTRICAL]
+    if Discipline.ELECTRICAL in routing.selected_disciplines:
+        exec_order.append(Discipline.ELECTRICAL)
+
+    for disc in exec_order:
+        if disc == Discipline.ELECTRICAL:
+            hvac_eq = results[Discipline.HVAC].equipment if Discipline.HVAC in results else []
+            plumb_eq = results[Discipline.PLUMBING].equipment if Discipline.PLUMBING in results else []
+            res = run_electrical(spatial, hvac_equipment=hvac_eq, plumbing_equipment=plumb_eq)
+        else:
+            res = _DISCIPLINE_RUNNERS[disc](spatial)
         results[disc] = res
         equipment_schedule.extend(res.equipment)
+
+    # Restore canonical routing order in results dict
+    results = {d: results[d] for d in routing.selected_disciplines if d in results}
 
     design = MEPDesignOutput(
         spatial_model=spatial,

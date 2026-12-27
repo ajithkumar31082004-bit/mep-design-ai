@@ -28,15 +28,36 @@ from mep_agent.models import (
 from mep_agent.references import nec_electrical as ref
 
 
-def run_electrical(spatial: SpatialModel) -> DisciplineResult:
+def _safe_panel_offset(origin: Point2D, dx: float, dy: float, room_poly_obj) -> Point2D:
+    """Offset a panel block position while keeping it inside its host room polygon."""
+    from shapely.geometry import Point
+    cand = Point(origin.x + dx, origin.y + dy)
+    if room_poly_obj is not None and room_poly_obj.contains(cand):
+        return Point2D(x=round(cand.x, 4), y=round(cand.y, 4))
+    cand_neg = Point(origin.x - dx, origin.y - dy)
+    if room_poly_obj is not None and room_poly_obj.contains(cand_neg):
+        return Point2D(x=round(cand_neg.x, 4), y=round(cand_neg.y, 4))
+    return origin
+
+
+def run_electrical(
+    spatial: SpatialModel,
+    hvac_equipment: list[EquipmentItem] | None = None,
+    plumbing_equipment: list[EquipmentItem] | None = None,
+) -> DisciplineResult:
     equipment: list[EquipmentItem] = []
     blocks: list[PlacedBlock] = []
     linear_runs: list[LinearRun] = []
     circuits: list[CircuitScheduleRow] = []
 
     elec_rooms = spatial.rooms_of_type(RoomType.ELECTRICAL_ROOM)
-    panel_origin = elec_rooms[0].centroid if elec_rooms else Point2D(x=1.0, y=1.0)
+    ahu_rooms = spatial.rooms_of_type(RoomType.AHU_ROOM)
+    elec_room = elec_rooms[0] if elec_rooms else None
+    elec_poly = room_polygon(elec_room) if elec_room else None
+    panel_origin = elec_room.centroid if elec_room else Point2D(x=1.0, y=1.0)
     panel_id = "MDB-01"
+    hvac_mcc_id = "HVAC-MCC"
+    ess_panel_id = "ESS-FS-PNL"
 
     blocks.append(
         PlacedBlock(
@@ -45,7 +66,7 @@ def run_electrical(spatial: SpatialModel) -> DisciplineResult:
             block_name="DB_PANEL",
             layer="E-POWR-PNL",
             position=panel_origin,
-            room_id=elec_rooms[0].id if elec_rooms else None,
+            room_id=elec_room.id if elec_room else None,
             tag=f"{panel_id} (415V 3PH)",
         )
     )
@@ -109,6 +130,10 @@ def run_electrical(spatial: SpatialModel) -> DisciplineResult:
                 voltage_drop_pct=vd_pct,
                 load_ratio_pct=load_ratio_pct,
                 code_reference=f"{prof.reference} / NEC Table 310.16",
+                feeder_class="normal",
+                fire_alarm_shutdown=False,
+                sub_metered=False,
+                cable_spec="FRLS Cu",
             )
         )
         ckt_idx += 1
@@ -150,8 +175,281 @@ def run_electrical(spatial: SpatialModel) -> DisciplineResult:
         )
         eq_idx += 1
 
+    mdb_general_connected_kw = round(total_connected_kw, 2)
+    mdb_general_demand_kw = round(total_demand_kw, 2)
+
+    # Option 2: Segregate mechanical loads onto HVAC-MCC (sub-metered, fire-shutdown)
+    # and life-safety fans (SPF, JF) onto ESS-FS-PNL (fire-survival, NO shutdown).
+    mech_items = list(hvac_equipment or []) + list(plumbing_equipment or [])
+    hvac_normal_items = [
+        item for item in mech_items
+        if item.electrical_load_kw > 0 and item.category in (
+            "Air Handling Unit (AHU)",
+            "Mandatory Local Exhaust",
+        )
+    ]
+    essential_fs_items = [
+        item for item in mech_items
+        if item.electrical_load_kw > 0 and item.category in (
+            "Staircase Pressurization",
+            "Basement Jet Fan Ventilation",
+        )
+    ]
+
+    hvac_mcc_connected_kw = 0.0
+    hvac_mcc_demand_kw = 0.0
+    essential_fs_kw = 0.0
+
+    if hvac_normal_items:
+        if ahu_rooms:
+            ahu_room = ahu_rooms[0]
+            mcc_origin = _safe_panel_offset(ahu_room.centroid, 1.0, 0.0, room_polygon(ahu_room))
+            mcc_room_id = ahu_room.id
+            mcc_room_name = ahu_room.name
+        else:
+            mcc_origin = _safe_panel_offset(panel_origin, 1.2, 0.0, elec_poly)
+            mcc_room_id = elec_room.id if elec_room else "ELEC"
+            mcc_room_name = elec_room.name if elec_room else "Electrical Room"
+
+        blocks.append(
+            PlacedBlock(
+                id=hvac_mcc_id,
+                discipline=Discipline.ELECTRICAL,
+                block_name="DB_PANEL",
+                layer="E-POWR-PNL",
+                position=mcc_origin,
+                room_id=mcc_room_id,
+                tag=f"{hvac_mcc_id} (SUB-METERED / FA-SHDN)",
+                attributes={
+                    "panel_role": "hvac_mcc",
+                    "sub_metered": True,
+                    "fire_alarm_shutdown": True,
+                    "fed_from": panel_id,
+                },
+            )
+        )
+
+        for item in hvac_normal_items:
+            kw = round(item.electrical_load_kw, 2)
+            hvac_mcc_connected_kw += kw
+            hvac_mcc_demand_kw += kw
+            pf = 0.85
+            current_a = (kw * 1000.0) / ((3.0 ** 0.5) * ref.THREE_PHASE_VOLTAGE_V * pf)
+            breaker_a, cable_mm2, awg, ampacity = ref.select_breaker_and_cable(current_a, continuous=True)
+            run_len = max(
+                10.0,
+                math.hypot((item.position_x_m or mcc_origin.x) - mcc_origin.x, (item.position_y_m or mcc_origin.y) - mcc_origin.y) * 1.25,
+            )
+            vd_pct = ref.estimate_voltage_drop_pct(current_a, run_len, cable_mm2, ref.THREE_PHASE_VOLTAGE_V, True)
+            load_ratio_pct = round((current_a / breaker_a) * 100.0, 1)
+
+            circuits.append(
+                CircuitScheduleRow(
+                    circuit_id=f"MCC-{ckt_idx:03d}",
+                    panel_id=hvac_mcc_id,
+                    room_id=item.room_id,
+                    room_name=f"{item.tag} ({item.room_name})",
+                    load_type=f"HVAC Normal - {item.category}",
+                    connected_kw=kw,
+                    demand_factor=1.0,
+                    demand_kw=kw,
+                    phase="3PH",
+                    voltage_v=ref.THREE_PHASE_VOLTAGE_V,
+                    power_factor=pf,
+                    current_a=round(current_a, 2),
+                    breaker_a=breaker_a,
+                    cable_size_mm2=f"{cable_mm2} ({awg})",
+                    cable_ampacity_a=ampacity,
+                    voltage_drop_pct=vd_pct,
+                    load_ratio_pct=load_ratio_pct,
+                    code_reference="NEC 430 / 440 / ECBC 2017 BMS Sub-Metering",
+                    feeder_class="hvac_normal",
+                    fire_alarm_shutdown=True,
+                    sub_metered=True,
+                    cable_spec="FRLS Cu",
+                )
+            )
+            ckt_idx += 1
+
+        hvac_mcc_connected_kw = round(hvac_mcc_connected_kw, 2)
+        hvac_mcc_demand_kw = round(hvac_mcc_demand_kw, 2)
+        total_connected_kw += hvac_mcc_connected_kw
+        total_demand_kw += hvac_mcc_demand_kw
+
+        # Single bulk 3-phase incomer feeder from MDB-01 -> HVAC-MCC (sub-metered)
+        mcc_pf = 0.85
+        incomer_a = (hvac_mcc_demand_kw * 1000.0) / ((3.0 ** 0.5) * ref.THREE_PHASE_VOLTAGE_V * mcc_pf)
+        inc_brk, inc_mm2, inc_awg, inc_amp = ref.select_breaker_and_cable(incomer_a, continuous=True)
+        inc_len = max(10.0, math.hypot(mcc_origin.x - panel_origin.x, mcc_origin.y - panel_origin.y) * 1.25)
+        inc_vd = ref.estimate_voltage_drop_pct(incomer_a, inc_len, inc_mm2, ref.THREE_PHASE_VOLTAGE_V, True)
+        inc_ratio = round((incomer_a / inc_brk) * 100.0, 1)
+        for p in phases:
+            phase_kw[p] += hvac_mcc_demand_kw / 3.0
+
+        circuits.append(
+            CircuitScheduleRow(
+                circuit_id=f"CKT-{ckt_idx:03d}",
+                panel_id=panel_id,
+                room_id=mcc_room_id,
+                room_name=f"{hvac_mcc_id} Bulk Incomer ({mcc_room_name})",
+                load_type="HVAC-MCC Bulk Incomer (Sub-Metered)",
+                connected_kw=hvac_mcc_connected_kw,
+                demand_factor=1.0,
+                demand_kw=hvac_mcc_demand_kw,
+                phase="3PH",
+                voltage_v=ref.THREE_PHASE_VOLTAGE_V,
+                power_factor=mcc_pf,
+                current_a=round(incomer_a, 2),
+                breaker_a=inc_brk,
+                cable_size_mm2=f"{inc_mm2} ({inc_awg})",
+                cable_ampacity_a=inc_amp,
+                voltage_drop_pct=inc_vd,
+                load_ratio_pct=inc_ratio,
+                code_reference="NEC Table 310.16 / ECBC 2017 Sub-Metering",
+                feeder_class="hvac_normal",
+                fire_alarm_shutdown=True,
+                sub_metered=True,
+                cable_spec="FRLS Cu (BMS Energy Meter)",
+            )
+        )
+        ckt_idx += 1
+
+        inc_tray_w = ref.select_cable_tray_width_mm(1, hvac_mcc_demand_kw)
+        linear_runs.append(
+            LinearRun(
+                id=f"CT-MCC-{ckt_idx:03d}",
+                discipline=Discipline.ELECTRICAL,
+                service="cable_tray_hvac_mcc",
+                layer="E-CABLE-TRAY",
+                points=[panel_origin, Point2D(x=mcc_origin.x, y=panel_origin.y), mcc_origin],
+                size_label=f"{inc_tray_w}x100mm",
+                tag=f"BULK INCOMER TO {hvac_mcc_id} ({inc_mm2}mm2 Cu, SUB-METERED)",
+                room_id=mcc_room_id,
+                metadata={"sub_metered": True, "fire_alarm_shutdown": True},
+            )
+        )
+
+        equipment.append(
+            EquipmentItem(
+                tag=hvac_mcc_id,
+                discipline=Discipline.ELECTRICAL,
+                category="HVAC Motor Control Center (MCC)",
+                description=f"Dedicated 415V 3PH HVAC-MCC ({len(hvac_normal_items)} feeders, {inc_brk}A bulk incomer from {panel_id})",
+                room_id=mcc_room_id,
+                room_name=mcc_room_name,
+                quantity=1,
+                position_x_m=mcc_origin.x,
+                position_y_m=mcc_origin.y,
+                capacity=f"{hvac_mcc_demand_kw:.2f} kW / {incomer_a:.1f} A (3PH)",
+                electrical_load_kw=hvac_mcc_demand_kw,
+                dimensions_mm=f"Incomer {inc_mm2} mm2",
+                code_reference="ECBC 2017 / IGBC / LEED BMS Sub-Metering",
+                notes="Normal HVAC (AHU/TFA/exhaust). Fire-alarm shutdown interlock ENABLED; life-safety fans excluded.",
+            )
+        )
+        eq_idx += 1
+
+    if essential_fs_items:
+        ess_origin = _safe_panel_offset(panel_origin, -1.1, 0.0, elec_poly)
+        ess_room_id = elec_room.id if elec_room else "ELEC"
+        ess_room_name = elec_room.name if elec_room else "Electrical Room"
+
+        blocks.append(
+            PlacedBlock(
+                id=ess_panel_id,
+                discipline=Discipline.ELECTRICAL,
+                block_name="DB_PANEL",
+                layer="E-POWR-PNL",
+                position=ess_origin,
+                room_id=ess_room_id,
+                tag=f"{ess_panel_id} (ESSENTIAL / FS-2HR)",
+                attributes={
+                    "panel_role": "essential_fire_survival",
+                    "sub_metered": False,
+                    "fire_alarm_shutdown": False,
+                    "cable_spec": "Fire-Survival (FS) 2hr Cu",
+                },
+            )
+        )
+
+        for item in essential_fs_items:
+            kw = round(item.electrical_load_kw, 2)
+            essential_fs_kw += kw
+            pf = 0.85
+            current_a = (kw * 1000.0) / ((3.0 ** 0.5) * ref.THREE_PHASE_VOLTAGE_V * pf)
+            breaker_a, cable_mm2, awg, ampacity = ref.select_breaker_and_cable(current_a, continuous=True)
+            tx = item.position_x_m if item.position_x_m is not None else ess_origin.x
+            ty = item.position_y_m if item.position_y_m is not None else ess_origin.y
+            run_len = max(10.0, math.hypot(tx - ess_origin.x, ty - ess_origin.y) * 1.25)
+            vd_pct = ref.estimate_voltage_drop_pct(current_a, run_len, cable_mm2, ref.THREE_PHASE_VOLTAGE_V, True)
+            load_ratio_pct = round((current_a / breaker_a) * 100.0, 1)
+
+            circuits.append(
+                CircuitScheduleRow(
+                    circuit_id=f"ESS-{ckt_idx:03d}",
+                    panel_id=ess_panel_id,
+                    room_id=item.room_id,
+                    room_name=f"{item.tag} ({item.room_name})",
+                    load_type=f"Essential / Fire-Survival - {item.category}",
+                    connected_kw=kw,
+                    demand_factor=1.0,
+                    demand_kw=kw,
+                    phase="3PH",
+                    voltage_v=ref.THREE_PHASE_VOLTAGE_V,
+                    power_factor=pf,
+                    current_a=round(current_a, 2),
+                    breaker_a=breaker_a,
+                    cable_size_mm2=f"{cable_mm2} ({awg})",
+                    cable_ampacity_a=ampacity,
+                    voltage_drop_pct=vd_pct,
+                    load_ratio_pct=load_ratio_pct,
+                    code_reference="NBC 2016 Part 4 / IS 732 (Fire-Survival Feeder)",
+                    feeder_class="essential_fire_survival",
+                    fire_alarm_shutdown=False,
+                    sub_metered=False,
+                    cable_spec="Fire-Survival (FS) 2hr Cu",
+                )
+            )
+            ckt_idx += 1
+
+            linear_runs.append(
+                LinearRun(
+                    id=f"CT-ESS-{ckt_idx:03d}",
+                    discipline=Discipline.ELECTRICAL,
+                    service="cable_tray_essential_fs",
+                    layer="E-CABLE-TRAY",
+                    points=[ess_origin, Point2D(x=tx, y=ess_origin.y), Point2D(x=tx, y=ty)],
+                    size_label="150x100mm",
+                    tag=f"FS-2HR ESSENTIAL FEEDER ({item.tag})",
+                    room_id=item.room_id,
+                    metadata={"fire_alarm_shutdown": False, "cable_spec": "Fire-Survival (FS) 2hr Cu"},
+                )
+            )
+
+        essential_fs_kw = round(essential_fs_kw, 2)
+        equipment.append(
+            EquipmentItem(
+                tag=ess_panel_id,
+                discipline=Discipline.ELECTRICAL,
+                category="Essential / Fire-Survival Panel",
+                description=f"415V 3PH Life-Safety Mechanical Panel ({len(essential_fs_items)} FS-2hr feeders, DG-backed)",
+                room_id=ess_room_id,
+                room_name=ess_room_name,
+                quantity=1,
+                position_x_m=ess_origin.x,
+                position_y_m=ess_origin.y,
+                capacity=f"{essential_fs_kw:.2f} kW (3PH Essential)",
+                electrical_load_kw=essential_fs_kw,
+                dimensions_mm="FS-2hr Cu",
+                code_reference="NBC 2016 Part 4 / BS EN 12101-6",
+                notes="EXCLUDED from normal HVAC fire-alarm shutdown (SPF & fire-mode jet fans stay active in fire mode).",
+            )
+        )
+        eq_idx += 1
+
     # Main cable tray header sizing
-    main_tray_w = ref.select_cable_tray_width_mm(len(circuits), total_demand_kw)
+    mdb_circuits = [c for c in circuits if c.panel_id == panel_id]
+    main_tray_w = ref.select_cable_tray_width_mm(len(mdb_circuits), total_demand_kw)
 
     # Solar PV coordination on terrace (strict 1/3 terrace exclusion rule)
     solar_kwp = 0.0
@@ -251,9 +549,14 @@ def run_electrical(spatial: SpatialModel) -> DisciplineResult:
             tag=panel_id,
             discipline=Discipline.ELECTRICAL,
             category="Main Distribution Board",
-            description=f"3-Phase 415V MDB ({len(circuits)} circuits, main tray {main_tray_w}x100 mm)",
-            room_id=elec_rooms[0].id if elec_rooms else "ELEC",
-            room_name=elec_rooms[0].name if elec_rooms else "Electrical Room",
+            description=(
+                f"3-Phase 415V MDB ({len(mdb_circuits)} circuits incl. {hvac_mcc_id} bulk incomer, "
+                f"main tray {main_tray_w}x100 mm)"
+                if hvac_normal_items
+                else f"3-Phase 415V MDB ({len(mdb_circuits)} circuits, main tray {main_tray_w}x100 mm)"
+            ),
+            room_id=elec_room.id if elec_room else "ELEC",
+            room_name=elec_room.name if elec_room else "Electrical Room",
             quantity=1,
             position_x_m=panel_origin.x,
             position_y_m=panel_origin.y,
@@ -261,7 +564,11 @@ def run_electrical(spatial: SpatialModel) -> DisciplineResult:
             electrical_load_kw=round(total_demand_kw, 2),
             dimensions_mm=f"Tray {main_tray_w}x100",
             code_reference="NEC 2023 / NBC 2016 Part 8 Sec 2",
-            notes=f"Phase balance: R={phase_kw['R']:.1f} kW, Y={phase_kw['Y']:.1f} kW, B={phase_kw['B']:.1f} kW",
+            notes=(
+                f"Gen {mdb_general_demand_kw:.2f} kW + HVAC-MCC bulk {hvac_mcc_demand_kw:.2f} kW | "
+                f"Phase balance: R={phase_kw['R']:.1f} kW, Y={phase_kw['Y']:.1f} kW, B={phase_kw['B']:.1f} kW | "
+                f"Essential/FS ({ess_panel_id}): {essential_fs_kw:.2f} kW on separate DG-backed bus"
+            ),
         ),
     )
 
@@ -274,8 +581,15 @@ def run_electrical(spatial: SpatialModel) -> DisciplineResult:
         metrics={
             "connected_kw": round(total_connected_kw, 2),
             "demand_kw": round(total_demand_kw, 2),
+            "mdb_general_connected_kw": mdb_general_connected_kw,
+            "mdb_general_demand_kw": mdb_general_demand_kw,
+            "hvac_mcc_connected_kw": hvac_mcc_connected_kw,
+            "hvac_mcc_demand_kw": hvac_mcc_demand_kw,
+            "essential_fs_kw": essential_fs_kw,
+            "hvac_sub_metered": bool(hvac_normal_items),
             "main_tray_width_mm": main_tray_w,
             "circuit_count": len(circuits),
+            "mdb_circuit_count": len(mdb_circuits),
             "phase_balance_kw": {k: round(v, 2) for k, v in phase_kw.items()},
             "solar_pv_kwp": round(solar_kwp, 2),
             "solar_panel_count": solar_panel_count,

@@ -229,6 +229,10 @@ class CircuitScheduleRow(BaseModel):
     voltage_drop_pct: float
     load_ratio_pct: float
     code_reference: str
+    feeder_class: Literal["normal", "hvac_normal", "essential_fire_survival"] = "normal"
+    fire_alarm_shutdown: bool = False
+    sub_metered: bool = False
+    cable_spec: str = "FRLS Cu"
 
 
 class ValidationSeverity(str, Enum):

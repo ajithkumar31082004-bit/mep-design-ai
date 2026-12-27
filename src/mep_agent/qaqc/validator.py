@@ -202,6 +202,42 @@ def run_qaqc(design: MEPDesignOutput) -> ValidationReport:
                     limit=f"<= {elec_ref.MAX_VOLTAGE_DROP_PCT:.1f}%",
                 )
 
+            # Fire-NOC interlock check: life-safety fans must never be on HVAC-MCC or fire-alarm shutdown
+            if ckt.feeder_class == "essential_fire_survival" or any(
+                tok in ckt.load_type.lower() for tok in ("pressurization", "jet fan")
+            ):
+                checks_run += 1
+                if ckt.panel_id == "HVAC-MCC" or ckt.fire_alarm_shutdown:
+                    add_issue(
+                        ValidationSeverity.ERROR,
+                        Discipline.ELECTRICAL,
+                        "ELEC-FS-001",
+                        f"Life-safety circuit '{ckt.circuit_id}' ({ckt.room_name}) must not be wired to HVAC-MCC fire-alarm shutdown.",
+                        element_id=ckt.circuit_id,
+                        room_id=ckt.room_id,
+                        measured=f"panel={ckt.panel_id}, fa_shutdown={ckt.fire_alarm_shutdown}",
+                        limit="panel=ESS-FS-PNL, fa_shutdown=False",
+                    )
+
+        # Verify HVAC-MCC has a matching sub-metered bulk incomer on MDB-01
+        mcc_sub_ckts = [c for c in elec_res.circuits if c.panel_id == "HVAC-MCC"]
+        if mcc_sub_ckts:
+            checks_run += 1
+            incomers = [
+                c for c in elec_res.circuits
+                if c.panel_id == "MDB-01" and "HVAC-MCC" in c.load_type and c.sub_metered
+            ]
+            if len(incomers) != 1:
+                add_issue(
+                    ValidationSeverity.ERROR,
+                    Discipline.ELECTRICAL,
+                    "ELEC-MCC-001",
+                    f"Expected exactly 1 sub-metered bulk incomer feeder on MDB-01 for HVAC-MCC, found {len(incomers)}.",
+                    element_id="HVAC-MCC",
+                    measured=len(incomers),
+                    limit="1 sub-metered bulk incomer on MDB-01",
+                )
+
         # Solar PV 1/3 Terrace Exclusion Check
         pv_blocks = [b for b in elec_res.blocks if b.block_name == "SOLAR_PV_PANEL"]
         for terrace in spatial.rooms_of_type(RoomType.TERRACE):

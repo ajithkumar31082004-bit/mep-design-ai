@@ -1,0 +1,140 @@
+"""Tests for QA/QC validator clash detection and end-to-end MEP pipeline."""
+
+import csv
+import json
+from pathlib import Path
+import ezdxf
+
+from mep_agent.models import (
+    Discipline,
+    PlacedBlock,
+    Point2D,
+    RoomType,
+    ValidationSeverity,
+)
+from mep_agent.pipeline import run_mep_pipeline
+from mep_agent.qaqc.validator import run_qaqc
+from mep_agent.sample_generator import generate_sample_dxf, generate_sample_pdf
+
+
+def test_e2e_pipeline_dxf_outputs_and_layers(tmp_path: Path):
+    dxf_in = generate_sample_dxf(tmp_path / "plan.dxf")
+    out_dir = tmp_path / "outputs"
+    design, artifacts = run_mep_pipeline(dxf_in, output_dir=out_dir, export_matlab=True)
+
+    assert design.validation is not None
+    assert design.validation.passed is True, [i.model_dump() for i in design.validation.issues if i.severity == ValidationSeverity.ERROR]
+    assert design.validation.error_count == 0
+
+    # Verify all required artifacts exist
+    for key in ("dxf", "equipment_csv", "equipment_json", "validation_json", "validation_md", "matlab"):
+        assert key in artifacts and artifacts[key].exists()
+
+    # Verify output DXF layers & blocks
+    doc = ezdxf.readfile(str(artifacts["dxf"]))
+    layer_names = {l.dxf.name for l in doc.layers}
+    for required_layer in (
+        "M-HVAC-SUPD",
+        "M-HVAC-RETD",
+        "M-HVAC-TFA",
+        "M-HVAC-MFD",
+        "M-HVAC-JETF",
+        "F-FA-DET",
+        "F-FA-MCP",
+        "F-SPRK-HEAD",
+        "E-POWR-PNL",
+        "E-CABLE-TRAY",
+        "E-SOLAR-PV",
+        "E-SOLAR-EXCL",
+        "P-RISER",
+        "M-EXH-FAN",
+    ):
+        assert required_layer in layer_names
+
+    # Verify CSV and JSON schedules are populated
+    with artifacts["equipment_csv"].open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) > 20
+    data = json.loads(artifacts["equipment_json"].read_text(encoding="utf-8"))
+    assert data["metrics_by_discipline"]["hvac"]["total_cooling_tr"] > 0
+    assert data["metrics_by_discipline"]["electrical"]["solar_coverage_fraction"] <= (2.0 / 3.0) + 0.001
+    assert len(data["electrical_panel_schedule"]) > 0
+
+
+def test_e2e_pipeline_pdf(tmp_path: Path):
+    pdf_in = generate_sample_pdf(tmp_path / "plan.pdf")
+    out_dir = tmp_path / "outputs_pdf"
+    design, artifacts = run_mep_pipeline(pdf_in, output_dir=out_dir)
+    assert artifacts["dxf"].exists()
+    assert design.validation is not None
+    assert design.results[Discipline.HVAC].metrics["total_cooling_tr"] > 0
+
+
+def test_validator_flags_injected_clashes(tmp_path: Path):
+    dxf_in = generate_sample_dxf(tmp_path / "clash_plan.dxf")
+    design, _ = run_mep_pipeline(dxf_in, output_dir=tmp_path / "out")
+
+    # 1. Inject out-of-bounds diffuser
+    design.results[Discipline.HVAC].blocks.append(
+        PlacedBlock(
+            id="BAD-OOB",
+            discipline=Discipline.HVAC,
+            block_name="SUPPLY_DIFFUSER",
+            layer="M-HVAC-SUPD",
+            position=Point2D(x=99.0, y=99.0),
+        )
+    )
+    # 2. Inject column collision
+    col = design.spatial_model.columns[0]
+    design.results[Discipline.HVAC].blocks.append(
+        PlacedBlock(
+            id="BAD-COL",
+            discipline=Discipline.HVAC,
+            block_name="SUPPLY_DIFFUSER",
+            layer="M-HVAC-SUPD",
+            position=col.center,
+        )
+    )
+    # 3. Inject velocity & ceiling void violations
+    duct = design.results[Discipline.HVAC].ducts[0]
+    duct.velocity_ms = 9.5
+    duct.height_mm = 700
+    duct.available_void_mm = 400.0
+    # 4. Inject circuit overage
+    ckt = design.results[Discipline.ELECTRICAL].circuits[0]
+    ckt.load_ratio_pct = 115.0
+    ckt.cable_ampacity_a = 15.0
+    ckt.breaker_a = 63
+    # 5. Remove mandatory STP exhaust fan & duct
+    stp_room = next(r for r in design.spatial_model.rooms if r.room_type == RoomType.STP)
+    design.results[Discipline.PLUMBING].blocks = [
+        b for b in design.results[Discipline.PLUMBING].blocks
+        if not (b.block_name == "EXHAUST_FAN" and b.room_id == stp_room.id)
+    ]
+    design.results[Discipline.PLUMBING].ducts = [
+        d for d in design.results[Discipline.PLUMBING].ducts if d.room_id != stp_room.id
+    ]
+    # 6. Inject solar PV panel inside 1/3 excluded terrace zone
+    terrace = next(r for r in design.spatial_model.rooms if r.room_type == RoomType.TERRACE)
+    design.results[Discipline.ELECTRICAL].blocks.append(
+        PlacedBlock(
+            id="BAD-PV",
+            discipline=Discipline.ELECTRICAL,
+            block_name="SOLAR_PV_PANEL",
+            layer="E-SOLAR-PV",
+            room_id=terrace.id,
+            position=Point2D(x=35.0, y=21.0),
+        )
+    )
+
+    report = run_qaqc(design)
+    assert report.passed is False
+    rules = set(report.summary_by_rule.keys())
+    assert "BND-001" in rules
+    assert "CLASH-COL-001" in rules
+    assert "HVAC-VEL-001" in rules
+    assert "HVAC-VOID-001" in rules
+    assert "ELEC-LOAD-001" in rules
+    assert "ELEC-AMP-001" in rules
+    assert "EXH-MISS-001" in rules
+    assert "ELEC-PV-001" in rules

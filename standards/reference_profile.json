@@ -419,14 +419,14 @@
         "color": 2,
         "linetype": "CONTINUOUS",
         "lineweight": 35,
-        "description": "MDB-01, HVAC-MCC, ESS-FS-PNL & DB panels",
+        "description": "MDB-01, HVAC-MCC, ESS-FS-PNL, LDB & ELDB panels",
         "source_file": "consultancy_pdf_palette"
       },
       "E-CABLE-TRAY": {
-        "color": 40,
+        "color": 4,
         "linetype": "DASHED",
         "lineweight": 30,
-        "description": "Perforated/ladder cable trays",
+        "description": "150mm/200mm+ electrical cable trays (Cyan - INNOVACX)",
         "source_file": "consultancy_pdf_palette"
       },
       "E-SOLAR-PV": {
@@ -447,7 +447,7 @@
         "color": 2,
         "linetype": "CONTINUOUS",
         "lineweight": 13,
-        "description": "Electrical & lighting annotations",
+        "description": "Electrical & lighting annotations (LDB-R/Y/B, ELDB-C)",
         "source_file": "consultancy_pdf_palette"
       }
     },
@@ -456,56 +456,56 @@
         "color": 5,
         "linetype": "CONTINUOUS",
         "lineweight": 35,
-        "description": "Vertical plumbing shaft risers (PL-SH)",
+        "description": "Vertical plumbing shaft risers (PL-SH / OB-PHE)",
         "source_file": "consultancy_pdf_palette"
       },
       "P-DOMW-PIPE": {
         "color": 150,
         "linetype": "CONTINUOUS",
         "lineweight": 25,
-        "description": "Domestic cold water (CW) supply piping",
+        "description": "Domestic cold water supply (CWS / DWS)",
         "source_file": "consultancy_pdf_palette"
       },
       "P-DOMW-HW": {
         "color": 10,
         "linetype": "CENTER",
         "lineweight": 25,
-        "description": "Domestic hot water (HW) supply piping",
+        "description": "Domestic hot water supply (HWS)",
         "source_file": "consultancy_pdf_palette"
       },
       "P-FLSH-PIPE": {
-        "color": 130,
+        "color": 212,
         "linetype": "DASHED",
         "lineweight": 25,
-        "description": "Treated flushing water supply piping",
+        "description": "Flushing water supply (FWS - Magenta accent)",
         "source_file": "consultancy_pdf_palette"
       },
       "P-SANR-PIPE": {
         "color": 94,
         "linetype": "DASHED",
         "lineweight": 25,
-        "description": "Soil & waste drainage piping with slope",
+        "description": "Soil & waste pipe (SP / WP) with slope",
         "source_file": "consultancy_pdf_palette"
       },
       "P-RAIN-PIPE": {
         "color": 140,
         "linetype": "CENTER",
         "lineweight": 25,
-        "description": "Rainwater down-take & terrace drainage",
+        "description": "Rainwater down-take & terrace drainage (RWP)",
         "source_file": "consultancy_pdf_palette"
       },
       "P-SANR-FIXT": {
         "color": 94,
         "linetype": "CONTINUOUS",
         "lineweight": 20,
-        "description": "PHE sanitary fixtures & floor traps",
+        "description": "PHE sanitary fixtures, FT, CO, AV",
         "source_file": "consultancy_pdf_palette"
       },
       "P-ANNO": {
         "color": 150,
         "linetype": "CONTINUOUS",
         "lineweight": 13,
-        "description": "PHE pipe DN/slope & shaft tags",
+        "description": "PHE pipe dia (\u00d8) & drop-height tags",
         "source_file": "consultancy_pdf_palette"
       }
     },
@@ -521,35 +521,35 @@
         "color": 1,
         "linetype": "CONTINUOUS",
         "lineweight": 25,
-        "description": "Manual call points (<= 30 m travel)",
+        "description": "Manual call points (<= 30 m travel, 150x200mm sign)",
         "source_file": "consultancy_pdf_palette"
       },
       "F-SPRK-HEAD": {
-        "color": 12,
+        "color": 240,
         "linetype": "CONTINUOUS",
-        "lineweight": 20,
-        "description": "IS 15105 automatic sprinkler heads",
+        "lineweight": 25,
+        "description": "IS 15105 sprinkler heads K80-68C (Crimson - Sheet 8)",
         "source_file": "consultancy_pdf_palette"
       },
       "F-SPRK-PIPE": {
         "color": 1,
         "linetype": "CENTER",
         "lineweight": 30,
-        "description": "Sprinkler main & branch piping",
+        "description": "Sprinkler main & branch piping (25\u00d8-150\u00d8)",
         "source_file": "consultancy_pdf_palette"
       },
       "F-EXTG": {
         "color": 20,
         "linetype": "CONTINUOUS",
         "lineweight": 25,
-        "description": "IS 2190 ABC/CO2 fire extinguishers",
+        "description": "IS 2190 ABC 6kg / CO2 4.5kg / Foam 9L / Clean Agent",
         "source_file": "consultancy_pdf_palette"
       },
       "F-EXIT-SIGN": {
         "color": 3,
         "linetype": "CONTINUOUS",
         "lineweight": 25,
-        "description": "Illuminated emergency exit signage",
+        "description": "LED EXIT / FIRE EXIT signages (150x400mm)",
         "source_file": "consultancy_pdf_palette"
       },
       "F-ANNO": {
@@ -562,18 +562,18 @@
     },
     "hvac": {
       "M-HVAC-SUPD": {
-        "color": 4,
+        "color": 3,
         "linetype": "CONTINUOUS",
-        "lineweight": 30,
-        "description": "Supply air ducts & diffusers (Cyan)",
-        "source_file": "consultancy_baseline_olympia_guindy"
+        "lineweight": 35,
+        "description": "Supply air ducts & diffusers (Green - INNOVACX/ATE RCP)",
+        "source_file": "consultancy_pdf_palette"
       },
       "M-HVAC-RETD": {
-        "color": 6,
+        "color": 30,
         "linetype": "DASHED",
         "lineweight": 25,
-        "description": "Return air ducts & grilles (Magenta)",
-        "source_file": "consultancy_baseline_olympia_guindy"
+        "description": "Return air ducts & grilles (Orange - INNOVACX/ATE RCP)",
+        "source_file": "consultancy_pdf_palette"
       },
       "M-HVAC-TFA": {
         "color": 3,

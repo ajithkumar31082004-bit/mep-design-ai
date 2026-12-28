@@ -349,6 +349,82 @@ def run_qaqc(design: MEPDesignOutput) -> ValidationReport:
                         room_id=room.id,
                     )
 
+    # 5. Cross-Discipline Ceiling Clash Check (HVAC ducts vs cable trays vs sprinkler mains vs PHE pipes)
+    from shapely.geometry import LineString
+    clash_elements: list[tuple[str, Discipline, str, LineString, float, float]] = []
+    # Tuple: (element_id, discipline, service_label, buffered_geom, z_bot_mm, z_top_mm)
+    for disc, res in design.results.items():
+        for duct in res.ducts:
+            if duct.elevation_mm is None:
+                continue
+            if duct.start.x == duct.end.x and duct.start.y == duct.end.y:
+                continue
+            outer_h = float(duct.height_mm + 2 * duct.insulation_mm)
+            half_w_m = (duct.width_mm + 2 * duct.insulation_mm) / 2000.0
+            line = LineString([duct.start.as_tuple(), duct.end.as_tuple()]).buffer(max(0.05, half_w_m))
+            z_bot = duct.elevation_mm - outer_h / 2.0
+            z_top = duct.elevation_mm + outer_h / 2.0
+            clash_elements.append((duct.id, disc, f"HVAC duct ({duct.service})", line, z_bot, z_top))
+
+        for run in res.linear_runs:
+            if run.elevation_mm is None or len(run.points) < 2:
+                continue
+            if run.service not in (
+                "tfa",
+                "cable_tray",
+                "cable_tray_hvac_mcc",
+                "cable_tray_essential_fs",
+                "sprinkler_main",
+                "water_cold",
+                "water_hot",
+                "water_flushing",
+                "water_supply",
+                "drainage",
+                "rainwater",
+            ):
+                continue
+            coords = [p.as_tuple() for p in run.points]
+            dedup: list[tuple[float, float]] = [coords[0]]
+            for c in coords[1:]:
+                if c != dedup[-1]:
+                    dedup.append(c)
+            if len(dedup) < 2:
+                continue
+            outer_h = float(run.outer_height_mm or 60.0)
+            half_w_m = float(run.outer_width_mm or 100.0) / 2000.0
+            line = LineString(dedup).buffer(max(0.04, half_w_m))
+            z_bot = run.elevation_mm - outer_h / 2.0
+            z_top = run.elevation_mm + outer_h / 2.0
+            clash_elements.append((run.id, disc, run.service, line, z_bot, z_top))
+
+    for i in range(len(clash_elements)):
+        id1, d1, s1, g1, z1b, z1t = clash_elements[i]
+        for j in range(i + 1, len(clash_elements)):
+            id2, d2, s2, g2, z2b, z2t = clash_elements[j]
+            if d1 == d2:
+                continue
+            checks_run += 1
+            z_overlap = min(z1t, z2t) - max(z1b, z2b)
+            if z_overlap <= 0.0:
+                continue
+            if g1.intersects(g2):
+                inter = g1.intersection(g2)
+                if inter.area <= 0.001:
+                    continue
+                rep = inter.representative_point()
+                from mep_agent.models import Point2D
+                sev = ValidationSeverity.ERROR if z_overlap >= 25.0 else ValidationSeverity.WARNING
+                add_issue(
+                    sev,
+                    d1,
+                    "CLASH-MEPC-001",
+                    f"Ceiling clash between {d1.value.upper()} '{id1}' ({s1}, {z1b:.0f}-{z1t:.0f} mm) and {d2.value.upper()} '{id2}' ({s2}, {z2b:.0f}-{z2t:.0f} mm).",
+                    element_id=f"{id1} x {id2}",
+                    location=Point2D(x=round(rep.x, 3), y=round(rep.y, 3)),
+                    measured=f"{z_overlap:.0f} mm vertical overlap",
+                    limit="0 mm overlap",
+                )
+
     summary_by_rule: dict[str, int] = {}
     for iss in issues:
         summary_by_rule[iss.rule_code] = summary_by_rule.get(iss.rule_code, 0) + 1

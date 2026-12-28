@@ -137,3 +137,61 @@ def select_cable_tray_width_mm(circuit_count: int, total_demand_kw: float) -> in
         if w >= req_width:
             return w
     return CABLE_TRAY_WIDTHS_MM[-1]
+
+
+# Lumen-method lighting design tables (NBC 2016 Part 8 Sec 1 / ECBC 2017 / IS 3646)
+@dataclass(frozen=True)
+class LightingLuxProfile:
+    target_lux: float
+    luminaire_block: str
+    luminaire_label: str
+    luminaire_watts: float
+    luminaire_lumens: float
+    utilization_factor: float
+    maintenance_factor: float
+    reference: str
+
+
+LIGHTING_LUX_PROFILES: dict[RoomType, LightingLuxProfile] = {
+    RoomType.OFFICE: LightingLuxProfile(300.0, "LIGHT_FIXTURE_600", "LED 600x600 36W", 36.0, 4000.0, 0.65, 0.80, "IS 3646 / ECBC 2017 (Office 300 lux)"),
+    RoomType.CONFERENCE: LightingLuxProfile(400.0, "LIGHT_FIXTURE_600", "LED 600x600 36W", 36.0, 4000.0, 0.65, 0.80, "IS 3646 / ECBC 2017 (Conference 400 lux)"),
+    RoomType.DOUBLE_HEIGHT_LOBBY: LightingLuxProfile(200.0, "LIGHT_DOWNLIGHT", "LED High-Output DL 24W", 24.0, 2600.0, 0.50, 0.78, "IS 3646 / NBC 2016 (Double-Height Lobby 200 lux)"),
+    RoomType.LOBBY: LightingLuxProfile(200.0, "LIGHT_DOWNLIGHT", "LED Downlight 15W", 15.0, 1600.0, 0.60, 0.80, "IS 3646 / ECBC 2017 (Lobby 200 lux)"),
+    RoomType.CORRIDOR: LightingLuxProfile(100.0, "LIGHT_DOWNLIGHT", "LED Downlight 15W", 15.0, 1600.0, 0.58, 0.80, "IS 3646 / NBC 2016 (Corridor 100 lux)"),
+    RoomType.RETAIL: LightingLuxProfile(350.0, "LIGHT_FIXTURE_600", "LED 600x600 36W", 36.0, 4000.0, 0.65, 0.80, "IS 3646 / ECBC 2017 (Retail 350 lux)"),
+    RoomType.SERVER_ROOM: LightingLuxProfile(500.0, "LIGHT_INDUSTRIAL", "LED Linear Batten 40W", 40.0, 4800.0, 0.62, 0.80, "IS 3646 / ASHRAE TC 9.9 (IT Room 500 lux)"),
+    RoomType.PANTRY: LightingLuxProfile(200.0, "LIGHT_DOWNLIGHT", "LED Downlight 15W", 15.0, 1600.0, 0.60, 0.78, "IS 3646 (Pantry 200 lux)"),
+    RoomType.STAIRCASE: LightingLuxProfile(100.0, "LIGHT_INDUSTRIAL", "LED Bulkhead/Batten 20W", 20.0, 2200.0, 0.55, 0.80, "NBC 2016 Part 4 (Staircase 100 lux)"),
+    RoomType.LIFT_CORE: LightingLuxProfile(150.0, "LIGHT_DOWNLIGHT", "LED Downlight 15W", 15.0, 1600.0, 0.55, 0.80, "NBC 2016 (Lift Lobby/Core 150 lux)"),
+    RoomType.BASEMENT: LightingLuxProfile(75.0, "LIGHT_INDUSTRIAL", "LED WP Batten 40W", 40.0, 4800.0, 0.58, 0.72, "IS 3646 / NBC 2016 (Parking 75 lux)"),
+    RoomType.EV_CHARGING: LightingLuxProfile(150.0, "LIGHT_INDUSTRIAL", "LED WP Batten 40W", 40.0, 4800.0, 0.58, 0.75, "IS 3646 / NBC 2016 (EV Bay 150 lux)"),
+    RoomType.PUMP_ROOM: LightingLuxProfile(150.0, "LIGHT_INDUSTRIAL", "LED WP Batten 40W", 40.0, 4800.0, 0.55, 0.75, "IS 3646 (Pump Room 150 lux)"),
+    RoomType.STP: LightingLuxProfile(150.0, "LIGHT_INDUSTRIAL", "LED WP Batten 40W", 40.0, 4800.0, 0.55, 0.72, "IS 3646 (STP Room 150 lux)"),
+    RoomType.AHU_ROOM: LightingLuxProfile(150.0, "LIGHT_INDUSTRIAL", "LED Linear Batten 40W", 40.0, 4800.0, 0.55, 0.78, "IS 3646 (AHU Plant 150 lux)"),
+    RoomType.ELECTRICAL_ROOM: LightingLuxProfile(200.0, "LIGHT_INDUSTRIAL", "LED Linear Batten 40W", 40.0, 4800.0, 0.60, 0.80, "IS 3646 (Electrical Room 200 lux)"),
+    RoomType.DG_ROOM: LightingLuxProfile(150.0, "LIGHT_INDUSTRIAL", "LED WP Batten 40W", 40.0, 4800.0, 0.55, 0.72, "IS 3646 (DG Room 150 lux)"),
+    RoomType.TOILET: LightingLuxProfile(150.0, "LIGHT_DOWNLIGHT", "LED IP44 Downlight 15W", 15.0, 1600.0, 0.55, 0.78, "IS 3646 (Toilet 150 lux)"),
+    RoomType.REFUGE_FLOOR: LightingLuxProfile(100.0, "LIGHT_INDUSTRIAL", "LED Emergency Batten 20W", 20.0, 2200.0, 0.55, 0.80, "NBC 2016 Part 4 (Refuge Area 100 lux)"),
+    RoomType.TERRACE: LightingLuxProfile(30.0, "LIGHT_INDUSTRIAL", "LED Exterior IP65 20W", 20.0, 2200.0, 0.45, 0.75, "IS 3646 (Terrace 30 lux)"),
+    RoomType.GENERIC: LightingLuxProfile(250.0, "LIGHT_FIXTURE_600", "LED 600x600 36W", 36.0, 4000.0, 0.62, 0.80, "IS 3646 / ECBC 2017 (General 250 lux)"),
+}
+
+
+def get_lighting_profile(room_type: RoomType) -> LightingLuxProfile | None:
+    if room_type == RoomType.PLUMBING_SHAFT:
+        return None
+    return LIGHTING_LUX_PROFILES.get(room_type, LIGHTING_LUX_PROFILES[RoomType.GENERIC])
+
+
+def calculate_lumen_fixtures(area_m2: float, profile: LightingLuxProfile) -> tuple[int, float, float]:
+    """Lumen method: N = ceil((E * A) / (lm * UF * MF)).
+
+    Returns (fixture_count, achieved_lux, total_lighting_watts).
+    """
+    import math
+    eff_lm = max(1.0, profile.luminaire_lumens * profile.utilization_factor * profile.maintenance_factor)
+    count = max(1, math.ceil((profile.target_lux * max(area_m2, 1.0)) / eff_lm))
+    achieved_lux = round((count * eff_lm) / max(area_m2, 1.0), 1)
+    total_w = round(count * profile.luminaire_watts, 1)
+    return count, achieved_lux, total_w
+

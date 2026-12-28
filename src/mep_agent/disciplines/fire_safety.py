@@ -16,6 +16,7 @@ from mep_agent.models import (
     Discipline,
     DisciplineResult,
     EquipmentItem,
+    LinearRun,
     PlacedBlock,
     Point2D,
     RoomType,
@@ -27,9 +28,11 @@ from mep_agent.references import is_fire as ref
 def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
     equipment: list[EquipmentItem] = []
     blocks: list[PlacedBlock] = []
+    linear_runs: list[LinearRun] = []
 
     blk_idx = 1
     eq_idx = 1
+    run_idx = 1
     total_detectors = 0
     total_sprinklers = 0
     total_mcps = 0
@@ -81,7 +84,7 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
             )
             eq_idx += 1
 
-        # 2. IS 15105 Automatic Sprinklers
+        # 2. IS 15105 Automatic Sprinklers + coordinated main/branch pipe run (F-SPRK-PIPE)
         hazard = ref.get_sprinkler_hazard(room.room_type)
         if hazard is not None:
             sp_pts = generate_grid_points_in_room(
@@ -110,6 +113,29 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
                     )
                 )
                 blk_idx += 1
+
+            # Connect sprinkler heads with deterministic MS distribution main at mid-low band
+            if len(sp_pts) >= 2:
+                sp_dn = ref.size_sprinkler_pipe_dn(len(sp_pts))
+                ordered = sorted(sp_pts, key=lambda p: (round(p.y, 1), p.x)) if room.width_m >= room.length_m else sorted(sp_pts, key=lambda p: (round(p.x, 1), p.y))
+                ceiling_mm = room.ceiling_height_m * 1000.0
+                linear_runs.append(
+                    LinearRun(
+                        id=f"SPPIPE-{run_idx:03d}",
+                        discipline=Discipline.FIRE,
+                        service="sprinkler_main",
+                        layer="F-SPRK-PIPE",
+                        points=ordered,
+                        size_label=f"DN{sp_dn} MS",
+                        tag=f"SPRK DN{sp_dn} ({len(sp_pts)} heads)",
+                        room_id=room.id,
+                        elevation_mm=round(ceiling_mm + 110.0, 1),
+                        outer_width_mm=float(sp_dn + 10),
+                        outer_height_mm=float(min(sp_dn + 10, 48)),
+                    )
+                )
+                run_idx += 1
+
             total_sprinklers += len(sp_pts)
             equipment.append(
                 EquipmentItem(
@@ -247,10 +273,12 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
     return DisciplineResult(
         discipline=Discipline.FIRE,
         equipment=equipment,
+        linear_runs=linear_runs,
         blocks=blocks,
         metrics={
             "detectors": total_detectors,
             "sprinklers": total_sprinklers,
+            "sprinkler_mains": len(linear_runs),
             "mcps": total_mcps,
             "extinguishers": total_extinguishers,
             "exit_signs": total_exits,

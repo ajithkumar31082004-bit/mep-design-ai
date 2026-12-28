@@ -142,3 +142,24 @@ def get_extinguisher_spec(room_type: RoomType) -> tuple[str, str]:
     if room_type == RoomType.PANTRY:
         return ("CO2_FOAM", "4.5 kg CO2 / Mechanical Foam")
     return ("ABC_DCP", "6 kg ABC / 9 L Water Mist")
+
+
+# IS 15105:2002 Table 15 (Light/Ordinary Hazard pipe sizing schedule by max heads served)
+SPRINKLER_PIPE_SCHEDULE: tuple[tuple[int, int], ...] = (
+    (2, 25),
+    (5, 32),
+    (10, 40),
+    (30, 50),
+    (60, 65),
+    (100, 80),
+    (200, 100),
+)
+
+
+def size_sprinkler_pipe_dn(head_count: int) -> int:
+    """Return MS pipe DN (mm) per IS 15105 pipe schedule."""
+    for max_heads, dn in SPRINKLER_PIPE_SCHEDULE:
+        if head_count <= max_heads:
+            return dn
+    return 150
+

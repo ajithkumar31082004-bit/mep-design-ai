@@ -40,10 +40,11 @@ M2_TO_FT2: float = 10.76391
 
 # Velocity & friction limits (m/s, Pa/m)
 MAX_MAIN_DUCT_VELOCITY_MS: float = 7.0
-MAX_BRANCH_DUCT_VELOCITY_MS: float = 4.5
+MAX_BRANCH_DUCT_VELOCITY_MS: float = 5.0
 MAX_RUNOUT_DUCT_VELOCITY_MS: float = 2.5
 DESIGN_FRICTION_RATE_PA_M: float = 0.85   # ~0.10 in.wg / 100 ft
 MAX_ASPECT_RATIO: float = 4.0
+DEFAULT_OLYMPIA_MAX_DUCT_DEPTH_MM: int = 400
 
 # Clearances for Ceiling Void Compliance (mm)
 DUCT_INSULATION_THICKNESS_MM: dict[str, int] = {
@@ -252,18 +253,21 @@ def size_rectangular_duct(
     available_void_mm: float,
     is_main: bool = True,
     max_velocity_ms: float | None = None,
+    max_duct_depth_mm: int | None = None,
 ) -> dict[str, int | float | bool | str]:
     """Deterministically size a rectangular GI duct respecting velocity and ceiling void.
 
     Enforces:
         duct_height_mm + 2 * insulation_mm + hanger_clearance_mm <= available_void_mm
+    and optional consultancy depth cap (e.g., Olympia Guindy 400 mm max duct depth).
     """
     airflow_m3s = max(airflow_cfm, 1.0) / M3S_TO_CFM
     vel_limit = max_velocity_ms if max_velocity_ms is not None else (
         MAX_MAIN_DUCT_VELOCITY_MS if is_main else MAX_BRANCH_DUCT_VELOCITY_MS
     )
     insul_mm = DUCT_INSULATION_THICKNESS_MM.get(service, 0)
-    max_duct_h = available_void_mm - (2 * insul_mm + HANGER_CLEARANCE_MM)
+    void_max_h = available_void_mm - (2 * insul_mm + HANGER_CLEARANCE_MM)
+    cap_h = min(void_max_h, float(max_duct_depth_mm)) if max_duct_depth_mm is not None else void_max_h
 
     # Required minimum cross-sectional area from velocity limit
     min_area_m2 = airflow_m3s / vel_limit
@@ -282,14 +286,24 @@ def size_rectangular_duct(
             vel = airflow_m3s / area_m2
             d_e = huebscher_equivalent_diameter_mm(w, h)
             dp = friction_loss_pa_per_m(vel, d_e)
-            void_ok = h <= max_duct_h
-            # Prefer void-compliant, then closest to target friction rate, smallest area
-            score = (0.0 if void_ok else 1000.0) + abs(dp - DESIGN_FRICTION_RATE_PA_M) * 10.0 + area_m2 * 2.0
-            candidates.append((score, w, h, vel, dp, ar, void_ok))
+            void_ok = h <= void_max_h
+            depth_ok = True if max_duct_depth_mm is None else (h <= max_duct_depth_mm)
+            # Prefer void-compliant, then depth-cap-compliant, then coordinated <=300mm height for plenum clearance
+            plenum_pen = 20.0 if (h > 300 and available_void_mm >= 450.0) else 0.0
+            score = (
+                (0.0 if void_ok else 1000.0)
+                + (0.0 if depth_ok else 500.0)
+                + plenum_pen
+                + abs(dp - DESIGN_FRICTION_RATE_PA_M) * 10.0
+                + (h / 1000.0) * 8.0
+                + area_m2 * 2.0
+            )
+            candidates.append((score, w, h, vel, dp, ar, void_ok and (h <= cap_h or max_duct_depth_mm is None or void_ok)))
 
     if candidates:
         candidates.sort(key=lambda c: c[0])
-        _, w, h, vel, dp, ar, void_ok = candidates[0]
+        _, w, h, vel, dp, ar, _ = candidates[0]
+        void_ok = h <= void_max_h
     else:
         # Fallback to largest standard duct if flow exceeds table
         w, h = STANDARD_DUCT_WIDTHS_MM[-1], STANDARD_DUCT_HEIGHTS_MM[-1]
@@ -297,7 +311,7 @@ def size_rectangular_duct(
         vel = airflow_m3s / area_m2
         dp = friction_loss_pa_per_m(vel, huebscher_equivalent_diameter_mm(w, h))
         ar = w / h
-        void_ok = h <= max_duct_h
+        void_ok = h <= void_max_h
 
     return {
         "width_mm": int(w),
@@ -308,6 +322,7 @@ def size_rectangular_duct(
         "friction_pa_m": round(dp, 3),
         "aspect_ratio": round(ar, 2),
         "void_compliant": bool(void_ok),
+        "depth_cap_compliant": True if max_duct_depth_mm is None else bool(h <= max_duct_depth_mm),
         "required_void_mm": h + 2 * insul_mm + HANGER_CLEARANCE_MM,
         "tag": f"{w}x{h} / {int(round(airflow_cfm))} CFM",
     }

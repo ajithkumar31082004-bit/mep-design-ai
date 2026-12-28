@@ -167,6 +167,7 @@ class DuctSegment(BaseModel):
     tag: str
     reference: str
     layer: str
+    elevation_mm: float | None = None  # Centerline elevation above FFL (mm)
 
 
 class PlacedBlock(BaseModel):
@@ -190,6 +191,9 @@ class LinearRun(BaseModel):
     size_label: str = ""
     tag: str = ""
     room_id: str | None = None
+    elevation_mm: float | None = None     # Centerline elevation above FFL (mm)
+    outer_width_mm: float | None = None   # Plan outer width (mm)
+    outer_height_mm: float | None = None  # Vertical outer height/OD (mm)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 

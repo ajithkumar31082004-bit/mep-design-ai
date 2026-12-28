@@ -1,0 +1,554 @@
+{
+  "schema_version": "1.0",
+  "source_mode": "consultancy_baseline_olympia_guindy",
+  "reference_files": [],
+  "expected_reference_files": [
+    "references/INNOVACX_7th_LIGHTING_LAYOUT_R1.dxf",
+    "references/03_NVA_FORUM_PHE_LAYOUT.dxf",
+    "references/ATE_PES_HOTEL_4TH_FLOOR_FIRE_LAYOUT.dxf"
+  ],
+  "blocks_library_dxf": "standards/mep_blocks.dxf",
+  "hvac_standards": {
+    "reference_name": "Olympia Guindy HVAC Reference Standards",
+    "max_duct_depth_mm": 400,
+    "main_velocity_max_ms": 7.0,
+    "branch_velocity_max_ms": 5.0,
+    "runout_velocity_max_ms": 2.5,
+    "design_friction_pa_m": 0.85,
+    "max_aspect_ratio": 4.0,
+    "zoning": [
+      "AHU",
+      "TFA",
+      "TEF"
+    ],
+    "basement_jet_fan_ach_normal": 6.0,
+    "basement_jet_fan_ach_fire": 12.0,
+    "staircase_pressurization_pa": 50.0,
+    "supply_insulation_mm": 19,
+    "return_insulation_mm": 13,
+    "hanger_clearance_mm": 50
+  },
+  "layers_by_discipline": {
+    "hvac": {
+      "M-HVAC-SUPD": {
+        "color": 4,
+        "linetype": "CONTINUOUS",
+        "lineweight": 30,
+        "description": "Supply air ducts & diffusers (Cyan)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "M-HVAC-RETD": {
+        "color": 6,
+        "linetype": "DASHED",
+        "lineweight": 25,
+        "description": "Return air ducts & grilles (Magenta)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "M-HVAC-TFA": {
+        "color": 3,
+        "linetype": "CENTER",
+        "lineweight": 25,
+        "description": "Treated fresh air (TFA) lines (Green)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "M-HVAC-MFD": {
+        "color": 1,
+        "linetype": "CONTINUOUS",
+        "lineweight": 35,
+        "description": "Motorized fire dampers (Red)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "M-HVAC-JETF": {
+        "color": 30,
+        "linetype": "CONTINUOUS",
+        "lineweight": 30,
+        "description": "Basement jet fans (Orange)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "M-HVAC-PRES": {
+        "color": 5,
+        "linetype": "CONTINUOUS",
+        "lineweight": 30,
+        "description": "Staircase pressurization (Blue)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "M-HVAC-EQUP": {
+        "color": 140,
+        "linetype": "CONTINUOUS",
+        "lineweight": 35,
+        "description": "AHU & HVAC equipment",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "M-HVAC-ANNO": {
+        "color": 4,
+        "linetype": "CONTINUOUS",
+        "lineweight": 13,
+        "description": "HVAC duct & diffuser tags",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "M-EXH-DUCT": {
+        "color": 32,
+        "linetype": "DASHED",
+        "lineweight": 25,
+        "description": "Local exhaust ducts",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "M-EXH-FAN": {
+        "color": 32,
+        "linetype": "CONTINUOUS",
+        "lineweight": 30,
+        "description": "Local exhaust fans (STP/EV/Pump/Toilet)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      }
+    },
+    "fire": {
+      "F-FA-DET": {
+        "color": 1,
+        "linetype": "CONTINUOUS",
+        "lineweight": 20,
+        "description": "IS 2189 smoke/heat/beam detectors",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "F-FA-MCP": {
+        "color": 1,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "Manual call points (<= 30 m travel)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "F-SPRK-HEAD": {
+        "color": 12,
+        "linetype": "CONTINUOUS",
+        "lineweight": 20,
+        "description": "IS 15105 automatic sprinkler heads",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "F-SPRK-PIPE": {
+        "color": 1,
+        "linetype": "CENTER",
+        "lineweight": 30,
+        "description": "Sprinkler main & branch piping",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "F-EXTG": {
+        "color": 20,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "IS 2190 ABC/CO2 fire extinguishers",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "F-EXIT-SIGN": {
+        "color": 3,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "Illuminated emergency exit signage",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "F-ANNO": {
+        "color": 1,
+        "linetype": "CONTINUOUS",
+        "lineweight": 13,
+        "description": "Fire & safety tags",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      }
+    },
+    "electrical": {
+      "E-LTG-FIXT": {
+        "color": 2,
+        "linetype": "CONTINUOUS",
+        "lineweight": 20,
+        "description": "LED Lighting fixtures (600x600 / downlight / batten)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "E-LTG-SWCH": {
+        "color": 30,
+        "linetype": "CONTINUOUS",
+        "lineweight": 18,
+        "description": "Lighting switches & occupancy sensors",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "E-LTG-CIRC": {
+        "color": 3,
+        "linetype": "DASHED",
+        "lineweight": 15,
+        "description": "Lighting circuit conduit & wiring loops",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "E-POWR-PNL": {
+        "color": 2,
+        "linetype": "CONTINUOUS",
+        "lineweight": 35,
+        "description": "MDB-01, HVAC-MCC, ESS-FS-PNL & DB panels",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "E-CABLE-TRAY": {
+        "color": 40,
+        "linetype": "DASHED",
+        "lineweight": 30,
+        "description": "Perforated/ladder cable trays",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "E-SOLAR-PV": {
+        "color": 5,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "Terrace Solar PV array modules",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "E-SOLAR-EXCL": {
+        "color": 1,
+        "linetype": "DASHED",
+        "lineweight": 30,
+        "description": "1/3 Terrace Solar PV exclusion zone",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "E-ANNO": {
+        "color": 2,
+        "linetype": "CONTINUOUS",
+        "lineweight": 13,
+        "description": "Electrical & lighting annotations",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      }
+    },
+    "plumbing": {
+      "P-RISER": {
+        "color": 5,
+        "linetype": "CONTINUOUS",
+        "lineweight": 35,
+        "description": "Vertical plumbing shaft risers (PL-SH)",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "P-DOMW-PIPE": {
+        "color": 150,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "Domestic cold water (CW) supply piping",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "P-DOMW-HW": {
+        "color": 10,
+        "linetype": "CENTER",
+        "lineweight": 25,
+        "description": "Domestic hot water (HW) supply piping",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "P-FLSH-PIPE": {
+        "color": 130,
+        "linetype": "DASHED",
+        "lineweight": 25,
+        "description": "Treated flushing water supply piping",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "P-SANR-PIPE": {
+        "color": 94,
+        "linetype": "DASHED",
+        "lineweight": 25,
+        "description": "Soil & waste drainage piping with slope",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "P-RAIN-PIPE": {
+        "color": 140,
+        "linetype": "CENTER",
+        "lineweight": 25,
+        "description": "Rainwater down-take & terrace drainage",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "P-SANR-FIXT": {
+        "color": 94,
+        "linetype": "CONTINUOUS",
+        "lineweight": 20,
+        "description": "PHE sanitary fixtures & floor traps",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "P-ANNO": {
+        "color": 150,
+        "linetype": "CONTINUOUS",
+        "lineweight": 13,
+        "description": "PHE pipe DN/slope & shaft tags",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      }
+    },
+    "architectural": {
+      "A-FLOR-OUTL": {
+        "color": 7,
+        "linetype": "CONTINUOUS",
+        "lineweight": 35,
+        "description": "Floor plate boundary",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "A-ROOM": {
+        "color": 8,
+        "linetype": "CONTINUOUS",
+        "lineweight": 18,
+        "description": "Room boundaries",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "A-WALL": {
+        "color": 252,
+        "linetype": "CONTINUOUS",
+        "lineweight": 30,
+        "description": "Architectural walls",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "A-ANNO-TEXT": {
+        "color": 7,
+        "linetype": "CONTINUOUS",
+        "lineweight": 15,
+        "description": "Room labels & annotations",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      },
+      "S-COLS": {
+        "color": 9,
+        "linetype": "CONTINUOUS",
+        "lineweight": 35,
+        "description": "Structural columns",
+        "source_file": "consultancy_baseline_olympia_guindy"
+      }
+    }
+  },
+  "blocks": [
+    {
+      "name": "SUPPLY_DIFFUSER",
+      "role": "supply_diffuser",
+      "discipline": "hvac",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "4-Way Ceiling Supply Air Diffuser (600x600)"
+    },
+    {
+      "name": "RETURN_GRILLE",
+      "role": "return_grille",
+      "discipline": "hvac",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Return Air Grille / Louvered Exhaust"
+    },
+    {
+      "name": "MOTORIZED_FIRE_DAMPER",
+      "role": "fire_damper",
+      "discipline": "hvac",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "2-Hr Motorized Fire Damper (MFD)"
+    },
+    {
+      "name": "JET_FAN",
+      "role": "jet_fan",
+      "discipline": "hvac",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Basement Induction Jet Fan (50 N / 6-12 ACH)"
+    },
+    {
+      "name": "AHU_UNIT",
+      "role": "ahu_unit",
+      "discipline": "hvac",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Double-Skin Air Handling Unit (AHU)"
+    },
+    {
+      "name": "PRESSURIZATION_FAN",
+      "role": "pressurization_fan",
+      "discipline": "hvac",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Staircase Pressurization Fan (50 Pa)"
+    },
+    {
+      "name": "EXHAUST_FAN",
+      "role": "exhaust_fan",
+      "discipline": "hvac",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "TEF / Mandatory Local Exhaust Fan"
+    },
+    {
+      "name": "SMOKE_DETECTOR",
+      "role": "smoke_detector",
+      "discipline": "fire",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "IS 2189 Optical Smoke Detector (OSD)"
+    },
+    {
+      "name": "HEAT_DETECTOR",
+      "role": "heat_detector",
+      "discipline": "fire",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "IS 2189 Heat Detector (RoR / Fixed Temp)"
+    },
+    {
+      "name": "BEAM_DETECTOR",
+      "role": "beam_detector",
+      "discipline": "fire",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "IS 2189 Optical Beam Detector (>6m height)"
+    },
+    {
+      "name": "SPRINKLER_HEAD",
+      "role": "sprinkler_head",
+      "discipline": "fire",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "IS 15105 Automatic Sprinkler Head (K-80/115)"
+    },
+    {
+      "name": "MCP",
+      "role": "mcp",
+      "discipline": "fire",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Addressable Manual Call Point (1.4m AFFL)"
+    },
+    {
+      "name": "EXTINGUISHER",
+      "role": "extinguisher",
+      "discipline": "fire",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "IS 2190 ABC / CO2 Fire Extinguisher"
+    },
+    {
+      "name": "EXIT_SIGN",
+      "role": "exit_sign",
+      "discipline": "fire",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Illuminated Emergency Exit Sign (3h Battery)"
+    },
+    {
+      "name": "LIGHT_FIXTURE_600",
+      "role": "light_fixture_600",
+      "discipline": "electrical",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "600x600 Recessed LED Panel (36W / 4000lm)"
+    },
+    {
+      "name": "LIGHT_DOWNLIGHT",
+      "role": "light_downlight",
+      "discipline": "electrical",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Recessed LED Downlight (15W / 1600lm)"
+    },
+    {
+      "name": "LIGHT_INDUSTRIAL",
+      "role": "light_industrial",
+      "discipline": "electrical",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Linear LED Batten / Weatherproof (40W / 4800lm)"
+    },
+    {
+      "name": "SWITCH_1GANG",
+      "role": "switch_1gang",
+      "discipline": "electrical",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Lighting Control Switch / Sensor (1.2m AFFL)"
+    },
+    {
+      "name": "CONDUIT_JUNCTION",
+      "role": "conduit_junction",
+      "discipline": "electrical",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Ceiling Conduit Junction Box (JB)"
+    },
+    {
+      "name": "DB_PANEL",
+      "role": "db_panel",
+      "discipline": "electrical",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Distribution Board / MCC / Essential Panel"
+    },
+    {
+      "name": "SOLAR_PV_PANEL",
+      "role": "solar_pv_panel",
+      "discipline": "electrical",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "550 Wp Mono-PERC Solar PV Module (2280x1130)"
+    },
+    {
+      "name": "PLUMBING_RISER",
+      "role": "plumbing_riser",
+      "discipline": "plumbing",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Vertical Plumbing Shaft Riser (PL-SH: CW/HW/SW/RW)"
+    },
+    {
+      "name": "WC_FIXTURE",
+      "role": "wc_fixture",
+      "discipline": "plumbing",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Water Closet (WC) - 3 WSFU / 4 DFU"
+    },
+    {
+      "name": "WASH_BASIN",
+      "role": "wash_basin",
+      "discipline": "plumbing",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Wash Hand Basin (WHB) - 1 WSFU / 2 DFU"
+    },
+    {
+      "name": "FLOOR_TRAP",
+      "role": "floor_trap",
+      "discipline": "plumbing",
+      "source_file": "consultancy_baseline_olympia_guindy",
+      "description": "Floor Trap / Nahani Trap (FT) - 2 DFU"
+    }
+  ],
+  "block_role_map": {
+    "supply_diffuser": "SUPPLY_DIFFUSER",
+    "return_grille": "RETURN_GRILLE",
+    "fire_damper": "MOTORIZED_FIRE_DAMPER",
+    "jet_fan": "JET_FAN",
+    "ahu_unit": "AHU_UNIT",
+    "pressurization_fan": "PRESSURIZATION_FAN",
+    "smoke_detector": "SMOKE_DETECTOR",
+    "heat_detector": "HEAT_DETECTOR",
+    "beam_detector": "BEAM_DETECTOR",
+    "sprinkler_head": "SPRINKLER_HEAD",
+    "mcp": "MCP",
+    "extinguisher": "EXTINGUISHER",
+    "exit_sign": "EXIT_SIGN",
+    "db_panel": "DB_PANEL",
+    "light_fixture_600": "LIGHT_FIXTURE_600",
+    "light_downlight": "LIGHT_DOWNLIGHT",
+    "light_industrial": "LIGHT_INDUSTRIAL",
+    "switch_1gang": "SWITCH_1GANG",
+    "conduit_junction": "CONDUIT_JUNCTION",
+    "solar_pv_panel": "SOLAR_PV_PANEL",
+    "plumbing_riser": "PLUMBING_RISER",
+    "wc_fixture": "WC_FIXTURE",
+    "wash_basin": "WASH_BASIN",
+    "floor_trap": "FLOOR_TRAP",
+    "exhaust_fan": "EXHAUST_FAN"
+  },
+  "annotations": {
+    "text_styles": [
+      "STANDARD"
+    ],
+    "text_heights_m": {
+      "room_label": 0.28,
+      "duct_tag": 0.2,
+      "device_tag": 0.13,
+      "pipe_tag": 0.16,
+      "legend_title": 0.42,
+      "legend_header": 0.26,
+      "legend_item": 0.18
+    },
+    "tag_formats": {
+      "duct_cfm": "650x400 / 3200 CFM",
+      "pipe_dn_slope": "DN100 @ 1:60",
+      "circuit_tag": "CKT-001 / 16A / 2.5mm2 Cu",
+      "lighting_tag": "LED 600x600 / 36W",
+      "fire_tag": "SP-LH (K-80) / MCP 1.4m AFFL"
+    },
+    "leader_style": {
+      "has_leaders": true,
+      "arrow_size_m": 0.15
+    },
+    "legend_conventions": {
+      "placement": "right_of_floor_plate",
+      "columns": [
+        "Symbol",
+        "Code / Tag",
+        "Layer",
+        "Description"
+      ],
+      "header_titles": [
+        "LEGEND & SYMBOLS",
+        "HVAC",
+        "FIRE & SAFETY",
+        "ELECTRICAL & LIGHTING",
+        "PLUMBING / PHE"
+      ]
+    }
+  }
+}

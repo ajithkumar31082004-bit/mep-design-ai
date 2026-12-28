@@ -41,38 +41,82 @@ MEP_LAYERS: tuple[LayerSpec, ...] = (
     LayerSpec("F-FA-DET", 1, "CONTINUOUS", 20, "IS 2189 smoke/heat/beam detectors"),
     LayerSpec("F-FA-MCP", 1, "CONTINUOUS", 25, "Manual call points (<= 30 m)"),
     LayerSpec("F-SPRK-HEAD", 12, "CONTINUOUS", 20, "IS 15105 sprinkler heads"),
+    LayerSpec("F-SPRK-PIPE", 1, "CENTER", 30, "IS 15105 sprinkler mains & branches"),
     LayerSpec("F-EXTG", 20, "CONTINUOUS", 25, "IS 2190 fire extinguishers"),
     LayerSpec("F-EXIT-SIGN", 3, "CONTINUOUS", 25, "Emergency exit signage"),
     LayerSpec("F-ANNO", 1, "CONTINUOUS", 13, "Fire & safety tags"),
 
-    # Electrical & Solar PV layers
-    LayerSpec("E-POWR-PNL", 2, "CONTINUOUS", 35, "Main distribution boards & panels"),
+    # Electrical, Lighting & Solar PV layers
+    LayerSpec("E-LTG-FIXT", 2, "CONTINUOUS", 20, "LED lighting fixtures (lumen method)"),
+    LayerSpec("E-LTG-SWCH", 30, "CONTINUOUS", 18, "Lighting switches & sensors"),
+    LayerSpec("E-LTG-CIRC", 3, "DASHED", 15, "Lighting circuit conduit loops"),
+    LayerSpec("E-POWR-PNL", 2, "CONTINUOUS", 35, "Main distribution boards, HVAC-MCC & ESS-FS-PNL"),
     LayerSpec("E-CABLE-TRAY", 40, "DASHED", 30, "Cable tray routing"),
     LayerSpec("E-SOLAR-PV", 5, "CONTINUOUS", 25, "Terrace Solar PV array modules"),
     LayerSpec("E-SOLAR-EXCL", 1, "DASHED", 30, "1/3 Terrace Solar PV exclusion zone"),
-    LayerSpec("E-ANNO", 2, "CONTINUOUS", 13, "Electrical & PV tags"),
+    LayerSpec("E-ANNO", 2, "CONTINUOUS", 13, "Electrical & lighting tags"),
 
-    # Plumbing layers
-    LayerSpec("P-RISER", 5, "CONTINUOUS", 35, "Plumbing vertical risers"),
-    LayerSpec("P-DOMW-PIPE", 150, "CONTINUOUS", 25, "Domestic water supply piping"),
-    LayerSpec("P-SANR-PIPE", 94, "DASHED", 25, "Sanitary drainage piping"),
-    LayerSpec("P-SANR-FIXT", 94, "CONTINUOUS", 20, "Floor traps & sanitary fixtures"),
-    LayerSpec("P-ANNO", 150, "CONTINUOUS", 13, "Plumbing tags"),
+    # Plumbing / PHE layers
+    LayerSpec("P-RISER", 5, "CONTINUOUS", 35, "Plumbing vertical risers (PL-SH)"),
+    LayerSpec("P-DOMW-PIPE", 150, "CONTINUOUS", 25, "Domestic cold water (CW) piping"),
+    LayerSpec("P-DOMW-HW", 10, "CENTER", 25, "Domestic hot water (HW) piping"),
+    LayerSpec("P-FLSH-PIPE", 130, "DASHED", 25, "Treated flushing water piping"),
+    LayerSpec("P-SANR-PIPE", 94, "DASHED", 25, "Soil & waste drainage piping with slope"),
+    LayerSpec("P-RAIN-PIPE", 140, "CENTER", 25, "Rainwater down-take piping"),
+    LayerSpec("P-SANR-FIXT", 94, "CONTINUOUS", 20, "Sanitary fixtures & floor traps"),
+    LayerSpec("P-ANNO", 150, "CONTINUOUS", 13, "Plumbing / PHE tags"),
 )
 
 
-def ensure_linetypes_and_layers(doc: ezdxf.document.Drawing) -> None:
-    """Register required linetypes and strict MEP layers into a DXF document."""
+def ensure_linetypes_and_layers(
+    doc: ezdxf.document.Drawing,
+    reference_profile: dict | None = None,
+) -> None:
+    """Register required linetypes and strict MEP layers (with optional profile overrides)."""
     if "DASHED" not in doc.linetypes:
         doc.linetypes.add("DASHED", pattern=[0.6, 0.4, -0.2])
     if "CENTER" not in doc.linetypes:
         doc.linetypes.add("CENTER", pattern=[1.2, 0.7, -0.15, 0.15, -0.15])
 
+    # Build lookup of overrides from reference profile
+    overrides: dict[str, dict] = {}
+    if reference_profile:
+        for _disc, layer_dict in reference_profile.get("layers_by_discipline", {}).items():
+            if isinstance(layer_dict, dict):
+                for lname, meta in layer_dict.items():
+                    if isinstance(meta, dict):
+                        overrides[lname] = meta
+
     for spec in MEP_LAYERS:
+        ov = overrides.get(spec.name, {})
+        color = int(ov.get("color", spec.color))
+        linetype = str(ov.get("linetype", spec.linetype))
+        if linetype not in doc.linetypes:
+            linetype = spec.linetype
+        lineweight = int(ov.get("lineweight", spec.lineweight))
         if spec.name not in doc.layers:
             doc.layers.add(
                 name=spec.name,
-                color=spec.color,
-                linetype=spec.linetype,
-                lineweight=spec.lineweight,
+                color=color,
+                linetype=linetype,
+                lineweight=lineweight,
             )
+        else:
+            layer = doc.layers.get(spec.name)
+            if ov and not spec.name.startswith(("A-", "S-")):
+                layer.dxf.color = color
+                layer.dxf.linetype = linetype
+
+    # Also register any custom discipline layers from reference profile
+    for lname, meta in overrides.items():
+        if lname in doc.layers or lname.startswith("*"):
+            continue
+        lt = str(meta.get("linetype", "CONTINUOUS"))
+        if lt not in doc.linetypes:
+            lt = "CONTINUOUS"
+        doc.layers.add(
+            name=lname,
+            color=int(meta.get("color", 7)),
+            linetype=lt,
+            lineweight=int(meta.get("lineweight", 25)),
+        )

@@ -118,3 +118,36 @@ def register_mep_blocks(doc: ezdxf.document.Drawing) -> None:
         b.add_circle((0.0, 0.0), radius=0.28)
         b.add_line((-0.2, -0.2), (0.2, 0.2))
         b.add_line((-0.2, 0.2), (0.2, -0.2))
+
+    # Lighting fixtures & switches
+    if b := new_blk("LIGHT_FIXTURE_600"):
+        b.add_lwpolyline([(-0.30, -0.30), (0.30, -0.30), (0.30, 0.30), (-0.30, 0.30)], close=True)
+        b.add_lwpolyline([(-0.22, -0.22), (0.22, -0.22), (0.22, 0.22), (-0.22, 0.22)], close=True)
+        b.add_line((-0.30, -0.30), (0.30, 0.30))
+
+    if b := new_blk("LIGHT_DOWNLIGHT"):
+        b.add_circle((0.0, 0.0), radius=0.18)
+        b.add_circle((0.0, 0.0), radius=0.10)
+        b.add_line((-0.18, 0.0), (0.18, 0.0))
+        b.add_line((0.0, -0.18), (0.0, 0.18))
+
+    if b := new_blk("LIGHT_INDUSTRIAL"):
+        b.add_lwpolyline([(-0.60, -0.10), (0.60, -0.10), (0.60, 0.10), (-0.60, 0.10)], close=True)
+        b.add_line((-0.60, 0.0), (0.60, 0.0))
+
+    if b := new_blk("SWITCH_1GANG"):
+        b.add_circle((0.0, 0.0), radius=0.13)
+        b.add_line((0.09, 0.09), (0.24, 0.24))
+
+    if b := new_blk("CONDUIT_JUNCTION"):
+        b.add_circle((0.0, 0.0), radius=0.12)
+        b.add_line((-0.15, -0.15), (0.15, 0.15))
+
+    # PHE Fixtures
+    if b := new_blk("WC_FIXTURE"):
+        b.add_lwpolyline([(-0.22, 0.16), (0.22, 0.16), (0.22, 0.34), (-0.22, 0.34)], close=True)
+        b.add_lwpolyline([(-0.18, 0.16), (-0.18, -0.14), (0.0, -0.28), (0.18, -0.14), (0.18, 0.16)], close=True)
+
+    if b := new_blk("WASH_BASIN"):
+        b.add_lwpolyline([(-0.26, -0.18), (0.26, -0.18), (0.26, 0.18), (-0.26, 0.18)], close=True)
+        b.add_circle((0.0, -0.02), radius=0.10)

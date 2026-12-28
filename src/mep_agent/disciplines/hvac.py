@@ -68,7 +68,7 @@ def _nearest_origin(room: Room, candidates: list[Room]) -> Point2D:
     return best.centroid
 
 
-def run_hvac(spatial: SpatialModel) -> DisciplineResult:
+def run_hvac(spatial: SpatialModel, max_duct_depth_mm: int | None = None) -> DisciplineResult:
     equipment: list[EquipmentItem] = []
     ducts: list[DuctSegment] = []
     blocks: list[PlacedBlock] = []
@@ -188,13 +188,17 @@ def run_hvac(spatial: SpatialModel) -> DisciplineResult:
                 r_start = Point2D(x=round(room.centroid.x - 0.75, 4), y=round(miny + 0.6, 4))
                 r_end = Point2D(x=round(room.centroid.x - 0.75, 4), y=round(maxy - 0.6, 4))
 
-            # Supply duct sizing (with ceiling void compliance!)
+            ceiling_mm = room.ceiling_height_m * 1000.0
+            # Supply duct sizing (with ceiling void compliance & optional Olympia 400 mm cap)
             s_sized = ref.size_rectangular_duct(
                 airflow_cfm=supply_cfm,
                 service="supply",
                 available_void_mm=void_mm,
                 is_main=(supply_cfm >= 1500.0),
+                max_duct_depth_mm=max_duct_depth_mm,
             )
+            s_outer_h = int(s_sized["height_mm"]) + 2 * int(s_sized["insulation_mm"])
+            s_elev = round(ceiling_mm + void_mm - int(s_sized["hanger_clearance_mm"]) - s_outer_h / 2.0, 1)
             ducts.append(
                 DuctSegment(
                     id=f"SDUCT-{duct_idx:03d}",
@@ -215,6 +219,7 @@ def run_hvac(spatial: SpatialModel) -> DisciplineResult:
                     tag=str(s_sized["tag"]),
                     reference=str(load["reference"]),
                     layer="M-HVAC-SUPD",
+                    elevation_mm=s_elev,
                 )
             )
             duct_idx += 1
@@ -225,7 +230,10 @@ def run_hvac(spatial: SpatialModel) -> DisciplineResult:
                 service="return",
                 available_void_mm=void_mm,
                 is_main=(ret_cfm >= 1500.0),
+                max_duct_depth_mm=max_duct_depth_mm,
             )
+            r_outer_h = int(r_sized["height_mm"]) + 2 * int(r_sized["insulation_mm"])
+            r_elev = round(ceiling_mm + void_mm - int(r_sized["hanger_clearance_mm"]) - r_outer_h / 2.0, 1)
             ducts.append(
                 DuctSegment(
                     id=f"RDUCT-{duct_idx:03d}",
@@ -246,6 +254,7 @@ def run_hvac(spatial: SpatialModel) -> DisciplineResult:
                     tag=f"RA {r_sized['tag']}",
                     reference=str(load["reference"]),
                     layer="M-HVAC-RETD",
+                    elevation_mm=r_elev,
                 )
             )
             duct_idx += 1
@@ -257,7 +266,10 @@ def run_hvac(spatial: SpatialModel) -> DisciplineResult:
                     service="tfa",
                     available_void_mm=void_mm,
                     is_main=False,
+                    max_duct_depth_mm=max_duct_depth_mm,
                 )
+                t_outer_h = int(t_sized["height_mm"]) + 2 * int(t_sized["insulation_mm"])
+                t_elev = round(ceiling_mm + void_mm - int(t_sized["hanger_clearance_mm"]) - t_outer_h / 2.0, 1)
                 origin = _nearest_origin(room, ahu_rooms)
                 linear_runs.append(
                     LinearRun(
@@ -269,6 +281,9 @@ def run_hvac(spatial: SpatialModel) -> DisciplineResult:
                         size_label=f"{t_sized['width_mm']}x{t_sized['height_mm']}",
                         tag=f"TFA {t_sized['tag']}",
                         room_id=room.id,
+                        elevation_mm=t_elev,
+                        outer_width_mm=float(t_sized["width_mm"]) + 2 * int(t_sized["insulation_mm"]),
+                        outer_height_mm=float(t_outer_h),
                     )
                 )
 

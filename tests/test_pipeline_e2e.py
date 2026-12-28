@@ -187,3 +187,68 @@ def test_hvac_mcc_and_essential_fs_panel_separation(tmp_path: Path):
     assert "ELEC-FS-001" in bad_report.summary_by_rule
     assert "ELEC-MCC-001" in bad_report.summary_by_rule
 
+
+def test_all_scope_reference_styled_pipeline_and_ceiling_clashes(tmp_path: Path):
+    from mep_agent.models import LinearRun
+    from mep_agent.standards import build_baseline_standards
+
+    profile_path, blocks_path = build_baseline_standards(tmp_path / "standards")
+    dxf_in = generate_sample_dxf(tmp_path / "plan.dxf")
+    out_dir = tmp_path / "outputs"
+
+    design, artifacts = run_mep_pipeline(
+        dxf_in,
+        output_dir=out_dir,
+        disciplines=[Discipline.HVAC, Discipline.FIRE, Discipline.ELECTRICAL, Discipline.PLUMBING],
+        style_profile_path=profile_path,
+        blocks_library_path=blocks_path,
+    )
+
+    # Separate discipline DXFs + combined coordinated DXF
+    for key in ("dxf_hvac", "dxf_fire", "dxf_electrical", "dxf_plumbing", "dxf_combined"):
+        assert key in artifacts and artifacts[key].exists()
+
+    # Olympia Guindy 400 mm max duct depth enforced on void-compliant supply/return ducts
+    for duct in design.results[Discipline.HVAC].ducts:
+        assert duct.height_mm <= 400
+
+    # All-scope deterministic outputs populated
+    assert design.results[Discipline.ELECTRICAL].metrics["lighting_fixtures"] > 10
+    assert design.results[Discipline.ELECTRICAL].metrics["lighting_switches"] > 5
+    assert design.results[Discipline.FIRE].metrics["sprinkler_mains"] > 0
+    assert design.results[Discipline.PLUMBING].metrics["total_wsfu"] > 0
+    assert design.results[Discipline.PLUMBING].metrics["total_dfu"] > 0
+
+    # Combined DXF preserves input architectural base layers, has new layers, and renders G-LEGEND
+    doc = ezdxf.readfile(str(artifacts["dxf_combined"]))
+    layer_names = {l.dxf.name for l in doc.layers}
+    for req_layer in ("A-FLOR-OUTL", "A-WALL", "S-COLS", "E-LTG-FIXT", "E-LTG-SWCH", "F-SPRK-PIPE", "P-DOMW-HW", "P-FLSH-PIPE", "P-RAIN-PIPE", "G-LEGEND"):
+        assert req_layer in layer_names
+
+    # Verify legend lies strictly outside the floor plate (x > 36 m)
+    legend_texts = [e for e in doc.modelspace() if e.dxftype() == "TEXT" and e.dxf.layer == "G-LEGEND"]
+    assert len(legend_texts) >= 5
+    assert all(e.dxf.insert.x > 36.0 for e in legend_texts)
+
+    # Inject a direct 3D cross-discipline ceiling clash (sprinkler main intersecting HVAC duct at same height)
+    duct = design.results[Discipline.HVAC].ducts[0]
+    design.results[Discipline.FIRE].linear_runs.append(
+        LinearRun(
+            id="BAD-CLASH-SPRK",
+            discipline=Discipline.FIRE,
+            service="sprinkler_main",
+            layer="F-SPRK-PIPE",
+            points=[
+                Point2D(x=(duct.start.x + duct.end.x) / 2.0, y=duct.start.y - 2.0),
+                Point2D(x=(duct.start.x + duct.end.x) / 2.0, y=duct.start.y + 2.0),
+            ],
+            elevation_mm=duct.elevation_mm,
+            outer_width_mm=65.0,
+            outer_height_mm=65.0,
+        )
+    )
+    clash_report = run_qaqc(design)
+    assert "CLASH-MEPC-001" in clash_report.summary_by_rule
+    assert clash_report.passed is False
+
+

@@ -138,7 +138,8 @@ def run_electrical(
         )
         ckt_idx += 1
 
-        # Orthogonal cable tray routing from MDB to room centroid
+        # Orthogonal cable tray routing from MDB to room centroid (low band: CH+40 to CH+100)
+        ceiling_mm = room.ceiling_height_m * 1000.0
         if room.room_type != RoomType.ELECTRICAL_ROOM:
             tray_w = ref.select_cable_tray_width_mm(1, demand_kw)
             knee = Point2D(x=room.centroid.x, y=panel_origin.y)
@@ -149,11 +150,90 @@ def run_electrical(
                     service="cable_tray",
                     layer="E-CABLE-TRAY",
                     points=[panel_origin, knee, room.centroid],
-                    size_label=f"{tray_w}x100mm",
+                    size_label=f"{tray_w}x60mm",
                     tag=f"CT {tray_w}mm ({cable_mm2}mm2 Cu)",
                     room_id=room.id,
+                    elevation_mm=round(ceiling_mm + 55.0, 1),
+                    outer_width_mm=float(tray_w),
+                    outer_height_mm=40.0,
                 )
             )
+
+        # Lumen-method lighting layout (fixtures, wall switch, and lighting conduit loop)
+        ltg_prof = ref.get_lighting_profile(room.room_type)
+        if ltg_prof is not None:
+            from mep_agent.geometry import generate_fixed_count_points
+            n_fix, achieved_lux, ltg_w = ref.calculate_lumen_fixtures(room.area_m2, ltg_prof)
+            ltg_pts = generate_fixed_count_points(room, n_fix, spatial.columns)
+            for pt in ltg_pts:
+                blocks.append(
+                    PlacedBlock(
+                        id=f"LTG-{blk_idx:03d}",
+                        discipline=Discipline.ELECTRICAL,
+                        block_name=ltg_prof.luminaire_block,
+                        layer="E-LTG-FIXT",
+                        position=pt,
+                        room_id=room.id,
+                        tag=f"{ltg_prof.luminaire_watts:.0f}W",
+                        attributes={"lux_target": ltg_prof.target_lux, "watts": ltg_prof.luminaire_watts, "lumens": ltg_prof.luminaire_lumens},
+                    )
+                )
+                blk_idx += 1
+
+            rpoly = room_polygon(room)
+            minx, miny, maxx, maxy = rpoly.bounds
+            sw_pt = Point2D(x=round(min(maxx - 0.35, max(minx + 0.35, minx + 0.45)), 4), y=round(room.centroid.y, 4))
+            blocks.append(
+                PlacedBlock(
+                    id=f"SW-{blk_idx:03d}",
+                    discipline=Discipline.ELECTRICAL,
+                    block_name="SWITCH_1GANG",
+                    layer="E-LTG-SWCH",
+                    position=sw_pt,
+                    room_id=room.id,
+                    tag="SW",
+                    attributes={"mounting_height_m": 1.2, "controls_fixtures": n_fix},
+                )
+            )
+            blk_idx += 1
+
+            ordered_ltg = [sw_pt] + sorted(ltg_pts, key=lambda p: (round(p.y, 1), p.x))
+            if len(ordered_ltg) >= 2:
+                linear_runs.append(
+                    LinearRun(
+                        id=f"LCIRC-{ckt_idx:03d}",
+                        discipline=Discipline.ELECTRICAL,
+                        service="lighting_conduit",
+                        layer="E-LTG-CIRC",
+                        points=ordered_ltg,
+                        size_label="20mm PVC",
+                        tag=f"LTG CKT-{ckt_idx - 1:03d}",
+                        room_id=room.id,
+                        elevation_mm=round(ceiling_mm + 20.0, 1),
+                        outer_width_mm=20.0,
+                        outer_height_mm=20.0,
+                    )
+                )
+
+            equipment.append(
+                EquipmentItem(
+                    tag=f"LTG-{eq_idx:03d}",
+                    discipline=Discipline.ELECTRICAL,
+                    category="Lighting Layout (Lumen Method)",
+                    description=f"{ltg_prof.luminaire_label} ({n_fix} nos, {ltg_prof.target_lux:.0f} lux target / {achieved_lux:.0f} lux achieved)",
+                    room_id=room.id,
+                    room_name=room.name,
+                    quantity=n_fix,
+                    position_x_m=room.centroid.x,
+                    position_y_m=room.centroid.y,
+                    capacity=f"{achieved_lux:.0f} lux / {ltg_w:.0f} W",
+                    electrical_load_kw=round(ltg_w / 1000.0, 3),
+                    dimensions_mm="600x600" if ltg_prof.luminaire_block == "LIGHT_FIXTURE_600" else "LED",
+                    code_reference=ltg_prof.reference,
+                    notes=f"UF={ltg_prof.utilization_factor}, MF={ltg_prof.maintenance_factor}, controlled by 1-gang switch @ 1.2m AFFL",
+                )
+            )
+            eq_idx += 1
 
         equipment.append(
             EquipmentItem(
@@ -322,9 +402,12 @@ def run_electrical(
                 service="cable_tray_hvac_mcc",
                 layer="E-CABLE-TRAY",
                 points=[panel_origin, Point2D(x=mcc_origin.x, y=panel_origin.y), mcc_origin],
-                size_label=f"{inc_tray_w}x100mm",
+                size_label=f"{inc_tray_w}x60mm",
                 tag=f"BULK INCOMER TO {hvac_mcc_id} ({inc_mm2}mm2 Cu, SUB-METERED)",
                 room_id=mcc_room_id,
+                elevation_mm=round(spatial.default_ceiling_height_m * 1000.0 + 55.0, 1),
+                outer_width_mm=float(inc_tray_w),
+                outer_height_mm=40.0,
                 metadata={"sub_metered": True, "fire_alarm_shutdown": True},
             )
         )
@@ -419,9 +502,12 @@ def run_electrical(
                     service="cable_tray_essential_fs",
                     layer="E-CABLE-TRAY",
                     points=[ess_origin, Point2D(x=tx, y=ess_origin.y), Point2D(x=tx, y=ty)],
-                    size_label="150x100mm",
+                    size_label="150x60mm",
                     tag=f"FS-2HR ESSENTIAL FEEDER ({item.tag})",
                     room_id=item.room_id,
+                    elevation_mm=round(spatial.default_ceiling_height_m * 1000.0 + 55.0, 1),
+                    outer_width_mm=150.0,
+                    outer_height_mm=40.0,
                     metadata={"fire_alarm_shutdown": False, "cable_spec": "Fire-Survival (FS) 2hr Cu"},
                 )
             )
@@ -572,6 +658,8 @@ def run_electrical(
         ),
     )
 
+    ltg_count = sum(1 for b in blocks if b.block_name in ("LIGHT_FIXTURE_600", "LIGHT_DOWNLIGHT", "LIGHT_INDUSTRIAL"))
+    sw_count = sum(1 for b in blocks if b.block_name == "SWITCH_1GANG")
     return DisciplineResult(
         discipline=Discipline.ELECTRICAL,
         equipment=equipment,
@@ -590,6 +678,8 @@ def run_electrical(
             "main_tray_width_mm": main_tray_w,
             "circuit_count": len(circuits),
             "mdb_circuit_count": len(mdb_circuits),
+            "lighting_fixtures": ltg_count,
+            "lighting_switches": sw_count,
             "phase_balance_kw": {k: round(v, 2) for k, v in phase_kw.items()},
             "solar_pv_kwp": round(solar_kwp, 2),
             "solar_panel_count": solar_panel_count,

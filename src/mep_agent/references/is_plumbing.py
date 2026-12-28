@@ -113,3 +113,49 @@ def size_drainage_pipe_dn(dfu: int) -> tuple[int, str]:
             return dn, slope
     dn, slope, _ = DRAINAGE_PIPE_SIZING_TABLE[-1]
     return dn, slope
+
+
+# Fixture Unit (WSFU & DFU) table - NBC 2016 Part 9 / IS 2065 / IS 1742
+@dataclass(frozen=True)
+class FixtureUnitSpec:
+    code: str
+    block_name: str
+    wsfu_cold: float
+    wsfu_hot: float
+    wsfu_flushing: float
+    dfu: int
+    reference: str
+
+
+FIXTURE_UNITS: dict[str, FixtureUnitSpec] = {
+    "WC": FixtureUnitSpec("WC", "WC_FIXTURE", 0.0, 0.0, 3.0, 4, "NBC 2016 Part 9 Table 2 (WC)"),
+    "WHB": FixtureUnitSpec("WHB", "WASH_BASIN", 0.75, 0.75, 0.0, 2, "NBC 2016 Part 9 Table 2 (Wash Basin)"),
+    "SINK": FixtureUnitSpec("SINK", "WASH_BASIN", 1.5, 1.5, 0.0, 3, "NBC 2016 Part 9 Table 2 (Pantry Sink)"),
+    "FT": FixtureUnitSpec("FT", "FLOOR_TRAP", 0.0, 0.0, 0.0, 2, "IS 1742:1983 (Floor Trap)"),
+    "HOSE": FixtureUnitSpec("HOSE", "FLOOR_TRAP", 2.5, 0.0, 0.0, 2, "IS 2065 (Hose/Service Bib)"),
+}
+
+# Rainwater down-take pipe sizing (max terrace catchment area m2 -> DN mm, min slope) - IS 1742
+RAINWATER_PIPE_TABLE: tuple[tuple[float, int, str], ...] = (
+    (45.0, 75, "1:60"),
+    (120.0, 100, "1:75"),
+    (320.0, 150, "1:100"),
+    (750.0, 200, "1:120"),
+)
+
+
+def wsfu_to_lps(total_wsfu: float) -> float:
+    """Deterministic Hunter curve approximation (metric L/s) for commercial buildings."""
+    if total_wsfu <= 0:
+        return 0.0
+    return round(0.18 * (total_wsfu ** 0.62), 2)
+
+
+def size_rainwater_pipe_dn(roof_area_m2: float) -> tuple[int, str]:
+    """Size rainwater pipe (DN mm, slope) for 100 mm/hr design rainfall intensity (IS 1742)."""
+    for max_area, dn, slope in RAINWATER_PIPE_TABLE:
+        if roof_area_m2 <= max_area:
+            return dn, slope
+    _, dn, slope = RAINWATER_PIPE_TABLE[-1]
+    return dn, slope
+

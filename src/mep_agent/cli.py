@@ -11,6 +11,23 @@ from mep_agent.models import Discipline
 from mep_agent.pipeline import run_mep_pipeline
 from mep_agent.router import classify_scope
 from mep_agent.sample_generator import generate_sample_dxf, generate_sample_pdf
+from mep_agent.standards import build_baseline_standards, extract_reference_standards
+
+
+def _parse_scopes(scopes: str | None, discipline: tuple[str, ...]) -> list[Discipline] | None:
+    if scopes:
+        val = scopes.strip().lower()
+        if val == "all":
+            return [Discipline.HVAC, Discipline.FIRE, Discipline.ELECTRICAL, Discipline.PLUMBING]
+        items = [s.strip() for s in val.split(",") if s.strip()]
+        valid = {d.value for d in Discipline}
+        for item in items:
+            if item not in valid:
+                raise click.BadParameter(f"Unknown scope '{item}'. Expected 'all' or subset of {sorted(valid)}.")
+        return [Discipline(item) for item in items]
+    if discipline:
+        return [Discipline(d.lower()) for d in discipline]
+    return None
 
 
 @click.group()
@@ -27,6 +44,25 @@ def main() -> None:
     multiple=True,
     help="Restrict to specific discipline(s). Omit to auto-classify from drawing.",
 )
+@click.option(
+    "--scopes",
+    type=str,
+    default=None,
+    help="Scopes to generate: 'all' or comma-separated list (e.g. hvac,fire,electrical,plumbing).",
+)
+@click.option(
+    "--style",
+    type=click.Path(exists=True, path_type=Path),
+    default=None,
+    help="Path to reference style profile JSON (e.g. standards/reference_profile.json).",
+)
+@click.option(
+    "--blocks-lib",
+    type=click.Path(exists=True, path_type=Path),
+    default=None,
+    help="Optional override path to standards/mep_blocks.dxf template library.",
+)
+@click.option("--max-duct-depth", type=int, default=None, help="Override max rectangular duct depth in mm (e.g. 400).")
 @click.option("--pdf-scale", type=float, default=None, help="Override PDF scale (meters per PDF point).")
 @click.option("--layer-map", type=click.Path(exists=True, path_type=Path), default=None, help="Optional JSON layer-mapping config for custom DXF layer names.")
 @click.option("--units", type=click.Choice(["m", "mm", "cm", "ft", "in"], case_sensitive=False), default=None, help="Override DXF drawing units if $INSUNITS is unset or wrong.")
@@ -39,6 +75,10 @@ def run(
     input_drawing: Path,
     output_dir: Path,
     discipline: tuple[str, ...],
+    scopes: str | None,
+    style: Path | None,
+    blocks_lib: Path | None,
+    max_duct_depth: int | None,
     pdf_scale: float | None,
     layer_map: Path | None,
     units: str | None,
@@ -48,8 +88,8 @@ def run(
     slab_thickness: float,
     ceiling_height: float,
 ) -> None:
-    """Ingest a DXF or PDF floor plan and generate layered DXF, CSV/JSON schedules, and QA/QC log."""
-    selected = [Discipline(d.lower()) for d in discipline] if discipline else None
+    """Ingest a DXF or PDF floor plan and generate per-scope + combined DXFs, schedules, and QA/QC log."""
+    selected = _parse_scopes(scopes, discipline)
     design, artifacts = run_mep_pipeline(
         input_path=input_drawing,
         output_dir=output_dir,
@@ -62,20 +102,47 @@ def run(
         default_ceiling_height_m=ceiling_height,
         layer_map_path=layer_map,
         units_override=units,
+        style_profile_path=style,
+        blocks_library_path=blocks_lib,
+        max_duct_depth_mm=max_duct_depth,
     )
 
     report = design.validation
     assert report is not None
     click.echo(f"Processed: {input_drawing} ({len(design.spatial_model.rooms)} rooms, {len(design.spatial_model.columns)} columns)")
     click.echo(f"Disciplines: {', '.join(d.value for d in design.routing.selected_disciplines)}")
+    if style:
+        click.echo(f"Style profile: {style}")
     click.echo(f"Equipment rows: {len(design.equipment_schedule)}")
     click.echo(
         f"QA/QC: {'PASS' if report.passed else 'FAIL'} "
         f"({report.total_checks_run} checks | {report.error_count} errors, {report.warning_count} warnings)"
     )
     click.echo("Generated artifacts:")
+    seen_paths: set[Path] = set()
     for key, path in artifacts.items():
+        if key == "dxf" and path in seen_paths:
+            continue
+        seen_paths.add(path)
         click.echo(f"  - {key}: {path}")
+
+
+@main.command("extract-standards")
+@click.option("-r", "--references-dir", type=click.Path(path_type=Path), default=Path("references"), show_default=True)
+@click.option("-o", "--output-dir", type=click.Path(path_type=Path), default=Path("standards"), show_default=True)
+@click.option("--baseline-only", is_flag=True, help="Generate consultancy baseline standards without scanning references/.")
+def extract_standards(references_dir: Path, output_dir: Path, baseline_only: bool) -> None:
+    """Extract CAD layers, blocks, text styles, and legend conventions from references/*.dxf."""
+    if baseline_only:
+        profile_path, blocks_path = build_baseline_standards(output_dir)
+    else:
+        profile_path, blocks_path = extract_reference_standards(references_dir, output_dir)
+    data = json.loads(profile_path.read_text(encoding="utf-8"))
+    click.echo(f"Mode: {data['source_mode']}")
+    click.echo(f"Reference DXFs processed: {len(data.get('reference_files', []))}")
+    click.echo(f"Total blocks in template library: {len(data.get('blocks', []))}")
+    click.echo(f"Wrote profile: {profile_path}")
+    click.echo(f"Wrote block library: {blocks_path}")
 
 
 @main.command()

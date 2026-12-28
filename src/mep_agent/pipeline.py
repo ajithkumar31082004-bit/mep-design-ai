@@ -21,6 +21,7 @@ from mep_agent.ingestion import ingest_drawing
 from mep_agent.models import Discipline, DisciplineResult, MEPDesignOutput, SpatialModel
 from mep_agent.qaqc.validator import run_qaqc
 from mep_agent.router import classify_scope
+from mep_agent.standards import load_reference_profile
 
 
 _DISCIPLINE_RUNNERS: dict[Discipline, Callable[[SpatialModel], DisciplineResult]] = {
@@ -43,12 +44,29 @@ def run_mep_pipeline(
     default_ceiling_height_m: float = 3.0,
     layer_map_path: str | Path | None = None,
     units_override: str | None = None,
+    style_profile_path: str | Path | None = None,
+    blocks_library_path: str | Path | None = None,
+    max_duct_depth_mm: int | None = None,
 ) -> tuple[MEPDesignOutput, dict[str, Path]]:
-    """Run Ingestion -> Scope Classification -> Deterministic Rules -> QA/QC -> Exports."""
+    """Run Ingestion -> Scope Classification -> Deterministic Rules -> QA/QC -> Multi-Scope Exports."""
     in_path = Path(input_path)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = in_path.stem
+
+    reference_profile = load_reference_profile(style_profile_path)
+    eff_max_depth = max_duct_depth_mm
+    if eff_max_depth is None and reference_profile:
+        prof_depth = reference_profile.get("hvac_standards", {}).get("max_duct_depth_mm")
+        if prof_depth is not None:
+            eff_max_depth = int(prof_depth)
+
+    # Resolve sibling mep_blocks.dxf next to --style if not explicitly passed
+    eff_blocks_lib = Path(blocks_library_path) if blocks_library_path else None
+    if eff_blocks_lib is None and style_profile_path is not None:
+        sibling = Path(style_profile_path).parent / "mep_blocks.dxf"
+        if sibling.exists():
+            eff_blocks_lib = sibling
 
     # 1. Ingest architectural floor plan
     spatial = ingest_drawing(
@@ -73,7 +91,9 @@ def run_mep_pipeline(
         exec_order.append(Discipline.ELECTRICAL)
 
     for disc in exec_order:
-        if disc == Discipline.ELECTRICAL:
+        if disc == Discipline.HVAC:
+            res = run_hvac(spatial, max_duct_depth_mm=eff_max_depth)
+        elif disc == Discipline.ELECTRICAL:
             hvac_eq = results[Discipline.HVAC].equipment if Discipline.HVAC in results else []
             plumb_eq = results[Discipline.PLUMBING].equipment if Discipline.PLUMBING in results else []
             res = run_electrical(spatial, hvac_equipment=hvac_eq, plumbing_equipment=plumb_eq)
@@ -92,12 +112,30 @@ def run_mep_pipeline(
         equipment_schedule=equipment_schedule,
     )
 
-    # 4. Automated QA/QC verification loop
+    # 4. Automated QA/QC verification loop (incl. cross-discipline ceiling clashes)
     design.validation = run_qaqc(design)
 
-    # 5. Export deliverables
+    # 5. Export deliverables: separate per-discipline DXFs + combined coordinated DXF
     artifacts: dict[str, Path] = {}
-    artifacts["dxf"] = write_mep_dxf(design, out_dir / f"{stem}_mep.dxf")
+    for disc in routing.selected_disciplines:
+        artifacts[f"dxf_{disc.value}"] = write_mep_dxf(
+            design,
+            out_dir / f"{stem}_{disc.value}.dxf",
+            disciplines=[disc],
+            reference_profile=reference_profile,
+            blocks_library_path=eff_blocks_lib,
+            include_legend=True,
+        )
+    combined_path = write_mep_dxf(
+        design,
+        out_dir / f"{stem}_mep_combined.dxf",
+        disciplines=routing.selected_disciplines,
+        reference_profile=reference_profile,
+        blocks_library_path=eff_blocks_lib,
+        include_legend=True,
+    )
+    artifacts["dxf"] = combined_path
+    artifacts["dxf_combined"] = combined_path
     artifacts["equipment_csv"] = export_equipment_csv(design, out_dir / f"{stem}_schedule.csv")
     artifacts["equipment_json"] = export_equipment_json(design, out_dir / f"{stem}_schedule.json")
     artifacts["validation_json"] = export_validation_json(design.validation, out_dir / f"{stem}_validation.json")

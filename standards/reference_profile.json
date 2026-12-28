@@ -1,11 +1,291 @@
 {
-  "schema_version": "1.0",
-  "source_mode": "consultancy_baseline_olympia_guindy",
-  "reference_files": [],
-  "expected_reference_files": [
-    "references/INNOVACX_7th_LIGHTING_LAYOUT_R1.dxf",
-    "references/03_NVA_FORUM_PHE_LAYOUT.dxf",
-    "references/ATE_PES_HOTEL_4TH_FLOOR_FIRE_LAYOUT.dxf"
+  "schema_version": "1.1",
+  "source_mode": "extracted_from_pdf_references",
+  "reference_files": [
+    "03_NVA-FORUM-_PHE_LAYOUT_(1).pdf",
+    "8.pdf",
+    "INNOVACX_7th_LIGHTING_LAYOUT-R1.pdf"
+  ],
+  "pdf_style_summaries": [
+    {
+      "file": "03_NVA-FORUM-_PHE_LAYOUT_(1).pdf",
+      "discipline": "plumbing",
+      "vector_drawings": 1107,
+      "palette": [
+        {
+          "rgb": [
+            0,
+            0,
+            0
+          ],
+          "aci": 7,
+          "count": 380
+        },
+        {
+          "rgb": [
+            147,
+            3,
+            154
+          ],
+          "aci": 212,
+          "count": 3
+        }
+      ],
+      "lineweights": [
+        {
+          "width_pt": 0.24,
+          "lineweight_100mm": 8,
+          "count": 370
+        },
+        {
+          "width_pt": 0.48,
+          "lineweight_100mm": 17,
+          "count": 13
+        }
+      ],
+      "unique_text_count": 6,
+      "sample_tokens": [
+        "(450MM SUNKEN)",
+        "450MM SUNK",
+        "ABOVE",
+        "PANTRY",
+        "ROOM",
+        "WOMEN'S"
+      ]
+    },
+    {
+      "file": "8.pdf",
+      "discipline": "fire",
+      "vector_drawings": 34380,
+      "palette": [
+        {
+          "rgb": [
+            0,
+            0,
+            0
+          ],
+          "aci": 7,
+          "count": 25808
+        },
+        {
+          "rgb": [
+            255,
+            36,
+            91
+          ],
+          "aci": 240,
+          "count": 564
+        }
+      ],
+      "lineweights": [
+        {
+          "width_pt": 0.24,
+          "lineweight_100mm": 8,
+          "count": 25459
+        },
+        {
+          "width_pt": 0.72,
+          "lineweight_100mm": 25,
+          "count": 699
+        },
+        {
+          "width_pt": 0.96,
+          "lineweight_100mm": 34,
+          "count": 214
+        }
+      ],
+      "unique_text_count": 62,
+      "sample_tokens": [
+        "+ SYM BOL'' (DOUBLE SIDE-SINGLE ARROW",
+        "+9 2 0.0 0M FFL",
+        "1.INCREASETHEHEIGHT OF THETOPMOST FLOOR.",
+        "100\u0dd8",
+        "150\u0dd8",
+        "2.THISHEIGHT CAN ACCOMMODATEHORIZONTAL AC",
+        "25\u0dd8",
+        "3.TERRACEWILL BECLEAR OF ANYPIPESAND FANS",
+        "32\u0dd8",
+        "40\u0dd8",
+        "50\u0dd8",
+        "65\u0dd8",
+        "6A UPS POWER SOCKET @ TRUE CEILING",
+        "80\u0dd8",
+        "A B C",
+        "A BC",
+        "C O M M",
+        "CA",
+        "CO MM",
+        "D B",
+        "D B- 1",
+        "D B- 2",
+        "DB- 1",
+        "DB- 2",
+        "DESCRIPTION",
+        "DO O R SH O UL D BE",
+        "DO O R SHO UL D BE",
+        "DUCTS",
+        "DUCTSAND PHEPIPES",
+        "ELE",
+        "ELE PAN EL",
+        "EXCEPT NEAR THEHEAD ROOMS.",
+        "EXIT'' - WITH SYM BOL,SIZE 150 X 400M M",
+        "HANGING TYPE) - SIZE 150 X 400M M",
+        "HG1"
+      ]
+    },
+    {
+      "file": "INNOVACX_7th_LIGHTING_LAYOUT-R1.pdf",
+      "discipline": "electrical",
+      "vector_drawings": 12330,
+      "palette": [
+        {
+          "rgb": [
+            0,
+            0,
+            0
+          ],
+          "aci": 7,
+          "count": 4793
+        },
+        {
+          "rgb": [
+            128,
+            128,
+            128
+          ],
+          "aci": 8,
+          "count": 1576
+        },
+        {
+          "rgb": [
+            255,
+            127,
+            127
+          ],
+          "aci": 11,
+          "count": 962
+        },
+        {
+          "rgb": [
+            152,
+            152,
+            152
+          ],
+          "aci": 8,
+          "count": 444
+        },
+        {
+          "rgb": [
+            255,
+            63,
+            0
+          ],
+          "aci": 1,
+          "count": 430
+        },
+        {
+          "rgb": [
+            0,
+            149,
+            0
+          ],
+          "aci": 92,
+          "count": 314
+        },
+        {
+          "rgb": [
+            255,
+            0,
+            0
+          ],
+          "aci": 1,
+          "count": 201
+        },
+        {
+          "rgb": [
+            0,
+            255,
+            0
+          ],
+          "aci": 3,
+          "count": 195
+        },
+        {
+          "rgb": [
+            0,
+            0,
+            255
+          ],
+          "aci": 5,
+          "count": 179
+        },
+        {
+          "rgb": [
+            0,
+            255,
+            255
+          ],
+          "aci": 4,
+          "count": 161
+        }
+      ],
+      "lineweights": [
+        {
+          "width_pt": 0.24,
+          "lineweight_100mm": 8,
+          "count": 8415
+        },
+        {
+          "width_pt": 0.96,
+          "lineweight_100mm": 34,
+          "count": 718
+        },
+        {
+          "width_pt": 0.48,
+          "lineweight_100mm": 17,
+          "count": 570
+        },
+        {
+          "width_pt": 1.2,
+          "lineweight_100mm": 42,
+          "count": 144
+        },
+        {
+          "width_pt": 2.16,
+          "lineweight_100mm": 76,
+          "count": 7
+        },
+        {
+          "width_pt": 0.72,
+          "lineweight_100mm": 25,
+          "count": 6
+        }
+      ],
+      "unique_text_count": 21,
+      "sample_tokens": [
+        "150mm ELECTRICAL CABLE TRAY",
+        "2.65M x 2.60M",
+        "200mm ELECTRICAL CABLE TRAY",
+        "5.28 x 3.29M",
+        "ELDB-C1",
+        "ELDB-C2",
+        "ELDB-C3",
+        "ELDB-C5",
+        "LDB-B1",
+        "LDB-B2",
+        "LDB-B3",
+        "LDB-B4",
+        "LDB-R2",
+        "LDB-R3",
+        "LDB-R4",
+        "LDB-Y1",
+        "LDB-Y2",
+        "LDB-Y3",
+        "LDB-Y4",
+        "PANTRY",
+        "QUIET ROOM"
+      ]
+    }
   ],
   "blocks_library_dxf": "standards/mep_blocks.dxf",
   "hvac_standards": {
@@ -28,7 +308,258 @@
     "return_insulation_mm": 13,
     "hanger_clearance_mm": 50
   },
+  "consultancy_conventions": {
+    "electrical_lighting": {
+      "source_drawing": "INNOVACX_7th_LIGHTING_LAYOUT-R1.pdf",
+      "circuit_prefixes": {
+        "normal_lighting": "LDB",
+        "emergency_lighting": "ELDB",
+        "phases": [
+          "R",
+          "Y",
+          "B"
+        ]
+      },
+      "cable_tray_labels": [
+        "150mm ELECTRICAL CABLE TRAY",
+        "200mm ELECTRICAL CABLE TRAY",
+        "COMMUNICATION TRAY"
+      ],
+      "hvac_tag_style": "CSU-12.5TR 5000CFM / 1830W x 1070D x 650H | SAG-262.5CFMx4NOS / 400x150",
+      "shaft_labels": [
+        "R.H.F.A SHAFT",
+        "ELE. SHAFT",
+        "HVAC SHAFT",
+        "FIRE SHAFT"
+      ]
+    },
+    "plumbing_phe": {
+      "source_drawing": "03_NVA-FORUM-_PHE_LAYOUT_(1).pdf",
+      "pipe_abbreviations": {
+        "DWS": "Domestic Water Supply",
+        "CWS": "Cold Water Supply",
+        "HWS": "Hot Water Supply",
+        "FWS": "Flushing Water Supply",
+        "WP": "Waste Pipe",
+        "SP": "Soil Pipe",
+        "FT": "Floor Trap",
+        "CO": "Cleanout Plug",
+        "AV": "Angle Valve"
+      },
+      "diameter_notation": "{dn}\u00d8 {service}",
+      "drop_heights_mm": {
+        "wash_basin_dws": 450,
+        "flush_valve_fws": 1200,
+        "cistern_fws": 1050
+      },
+      "sunken_slab_mm": 450
+    },
+    "fire_safety": {
+      "source_drawing": "8.pdf (Fire & Life Safety Layout)",
+      "pipe_legend_diameters_mm": [
+        25,
+        32,
+        40,
+        50,
+        65,
+        80,
+        100,
+        150
+      ],
+      "sprinkler_specs": [
+        "Upright/Pendant K80-68C",
+        "K80-79C",
+        "K80-141C",
+        "Dry-type K80-141C"
+      ],
+      "signage_specs": {
+        "EXIT_LED": "150x400mm",
+        "FIRE_EXIT_LED": "150x400mm",
+        "ARROW_HANGING_LED": "150x400mm",
+        "NO_LIFT_USE_STAIR_PHOTOLUM": "250x300mm",
+        "HYDRANT_HOSE_REEL_PHOTOLUM": "150x200mm",
+        "MCP_PHOTOLUM": "150x200mm",
+        "EXTINGUISHER_PHOTOLUM": "150x200mm"
+      },
+      "extinguisher_catalog": [
+        "ABC Stored Pressure 6KG with signages",
+        "CO2 4.5KG with signages",
+        "Mechanical Foam 9LTR with signages",
+        "CO2 9LTR with signages",
+        "Clean Agent 4KG with signages",
+        "Clean Agent Ceiling Mounted 5KG"
+      ],
+      "terrace_clearance_note": "Terrace kept clear of horizontal pipes and fans except near head rooms; coordinate topmost floor void."
+    }
+  },
   "layers_by_discipline": {
+    "electrical": {
+      "E-LTG-FIXT": {
+        "color": 2,
+        "linetype": "CONTINUOUS",
+        "lineweight": 20,
+        "description": "LED Lighting fixtures (600x600 / downlight / batten)",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "E-LTG-SWCH": {
+        "color": 30,
+        "linetype": "CONTINUOUS",
+        "lineweight": 18,
+        "description": "Lighting switches & occupancy sensors",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "E-LTG-CIRC": {
+        "color": 3,
+        "linetype": "DASHED",
+        "lineweight": 15,
+        "description": "Lighting circuit conduit & wiring loops",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "E-POWR-PNL": {
+        "color": 2,
+        "linetype": "CONTINUOUS",
+        "lineweight": 35,
+        "description": "MDB-01, HVAC-MCC, ESS-FS-PNL & DB panels",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "E-CABLE-TRAY": {
+        "color": 40,
+        "linetype": "DASHED",
+        "lineweight": 30,
+        "description": "Perforated/ladder cable trays",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "E-SOLAR-PV": {
+        "color": 5,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "Terrace Solar PV array modules",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "E-SOLAR-EXCL": {
+        "color": 1,
+        "linetype": "DASHED",
+        "lineweight": 30,
+        "description": "1/3 Terrace Solar PV exclusion zone",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "E-ANNO": {
+        "color": 2,
+        "linetype": "CONTINUOUS",
+        "lineweight": 13,
+        "description": "Electrical & lighting annotations",
+        "source_file": "consultancy_pdf_palette"
+      }
+    },
+    "plumbing": {
+      "P-RISER": {
+        "color": 5,
+        "linetype": "CONTINUOUS",
+        "lineweight": 35,
+        "description": "Vertical plumbing shaft risers (PL-SH)",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "P-DOMW-PIPE": {
+        "color": 150,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "Domestic cold water (CW) supply piping",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "P-DOMW-HW": {
+        "color": 10,
+        "linetype": "CENTER",
+        "lineweight": 25,
+        "description": "Domestic hot water (HW) supply piping",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "P-FLSH-PIPE": {
+        "color": 130,
+        "linetype": "DASHED",
+        "lineweight": 25,
+        "description": "Treated flushing water supply piping",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "P-SANR-PIPE": {
+        "color": 94,
+        "linetype": "DASHED",
+        "lineweight": 25,
+        "description": "Soil & waste drainage piping with slope",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "P-RAIN-PIPE": {
+        "color": 140,
+        "linetype": "CENTER",
+        "lineweight": 25,
+        "description": "Rainwater down-take & terrace drainage",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "P-SANR-FIXT": {
+        "color": 94,
+        "linetype": "CONTINUOUS",
+        "lineweight": 20,
+        "description": "PHE sanitary fixtures & floor traps",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "P-ANNO": {
+        "color": 150,
+        "linetype": "CONTINUOUS",
+        "lineweight": 13,
+        "description": "PHE pipe DN/slope & shaft tags",
+        "source_file": "consultancy_pdf_palette"
+      }
+    },
+    "fire": {
+      "F-FA-DET": {
+        "color": 1,
+        "linetype": "CONTINUOUS",
+        "lineweight": 20,
+        "description": "IS 2189 smoke/heat/beam detectors",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "F-FA-MCP": {
+        "color": 1,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "Manual call points (<= 30 m travel)",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "F-SPRK-HEAD": {
+        "color": 12,
+        "linetype": "CONTINUOUS",
+        "lineweight": 20,
+        "description": "IS 15105 automatic sprinkler heads",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "F-SPRK-PIPE": {
+        "color": 1,
+        "linetype": "CENTER",
+        "lineweight": 30,
+        "description": "Sprinkler main & branch piping",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "F-EXTG": {
+        "color": 20,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "IS 2190 ABC/CO2 fire extinguishers",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "F-EXIT-SIGN": {
+        "color": 3,
+        "linetype": "CONTINUOUS",
+        "lineweight": 25,
+        "description": "Illuminated emergency exit signage",
+        "source_file": "consultancy_pdf_palette"
+      },
+      "F-ANNO": {
+        "color": 1,
+        "linetype": "CONTINUOUS",
+        "lineweight": 13,
+        "description": "Fire & safety tags",
+        "source_file": "consultancy_pdf_palette"
+      }
+    },
     "hvac": {
       "M-HVAC-SUPD": {
         "color": 4,
@@ -101,173 +632,6 @@
         "source_file": "consultancy_baseline_olympia_guindy"
       }
     },
-    "fire": {
-      "F-FA-DET": {
-        "color": 1,
-        "linetype": "CONTINUOUS",
-        "lineweight": 20,
-        "description": "IS 2189 smoke/heat/beam detectors",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "F-FA-MCP": {
-        "color": 1,
-        "linetype": "CONTINUOUS",
-        "lineweight": 25,
-        "description": "Manual call points (<= 30 m travel)",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "F-SPRK-HEAD": {
-        "color": 12,
-        "linetype": "CONTINUOUS",
-        "lineweight": 20,
-        "description": "IS 15105 automatic sprinkler heads",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "F-SPRK-PIPE": {
-        "color": 1,
-        "linetype": "CENTER",
-        "lineweight": 30,
-        "description": "Sprinkler main & branch piping",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "F-EXTG": {
-        "color": 20,
-        "linetype": "CONTINUOUS",
-        "lineweight": 25,
-        "description": "IS 2190 ABC/CO2 fire extinguishers",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "F-EXIT-SIGN": {
-        "color": 3,
-        "linetype": "CONTINUOUS",
-        "lineweight": 25,
-        "description": "Illuminated emergency exit signage",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "F-ANNO": {
-        "color": 1,
-        "linetype": "CONTINUOUS",
-        "lineweight": 13,
-        "description": "Fire & safety tags",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      }
-    },
-    "electrical": {
-      "E-LTG-FIXT": {
-        "color": 2,
-        "linetype": "CONTINUOUS",
-        "lineweight": 20,
-        "description": "LED Lighting fixtures (600x600 / downlight / batten)",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "E-LTG-SWCH": {
-        "color": 30,
-        "linetype": "CONTINUOUS",
-        "lineweight": 18,
-        "description": "Lighting switches & occupancy sensors",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "E-LTG-CIRC": {
-        "color": 3,
-        "linetype": "DASHED",
-        "lineweight": 15,
-        "description": "Lighting circuit conduit & wiring loops",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "E-POWR-PNL": {
-        "color": 2,
-        "linetype": "CONTINUOUS",
-        "lineweight": 35,
-        "description": "MDB-01, HVAC-MCC, ESS-FS-PNL & DB panels",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "E-CABLE-TRAY": {
-        "color": 40,
-        "linetype": "DASHED",
-        "lineweight": 30,
-        "description": "Perforated/ladder cable trays",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "E-SOLAR-PV": {
-        "color": 5,
-        "linetype": "CONTINUOUS",
-        "lineweight": 25,
-        "description": "Terrace Solar PV array modules",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "E-SOLAR-EXCL": {
-        "color": 1,
-        "linetype": "DASHED",
-        "lineweight": 30,
-        "description": "1/3 Terrace Solar PV exclusion zone",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "E-ANNO": {
-        "color": 2,
-        "linetype": "CONTINUOUS",
-        "lineweight": 13,
-        "description": "Electrical & lighting annotations",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      }
-    },
-    "plumbing": {
-      "P-RISER": {
-        "color": 5,
-        "linetype": "CONTINUOUS",
-        "lineweight": 35,
-        "description": "Vertical plumbing shaft risers (PL-SH)",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "P-DOMW-PIPE": {
-        "color": 150,
-        "linetype": "CONTINUOUS",
-        "lineweight": 25,
-        "description": "Domestic cold water (CW) supply piping",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "P-DOMW-HW": {
-        "color": 10,
-        "linetype": "CENTER",
-        "lineweight": 25,
-        "description": "Domestic hot water (HW) supply piping",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "P-FLSH-PIPE": {
-        "color": 130,
-        "linetype": "DASHED",
-        "lineweight": 25,
-        "description": "Treated flushing water supply piping",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "P-SANR-PIPE": {
-        "color": 94,
-        "linetype": "DASHED",
-        "lineweight": 25,
-        "description": "Soil & waste drainage piping with slope",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "P-RAIN-PIPE": {
-        "color": 140,
-        "linetype": "CENTER",
-        "lineweight": 25,
-        "description": "Rainwater down-take & terrace drainage",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "P-SANR-FIXT": {
-        "color": 94,
-        "linetype": "CONTINUOUS",
-        "lineweight": 20,
-        "description": "PHE sanitary fixtures & floor traps",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      },
-      "P-ANNO": {
-        "color": 150,
-        "linetype": "CONTINUOUS",
-        "lineweight": 13,
-        "description": "PHE pipe DN/slope & shaft tags",
-        "source_file": "consultancy_baseline_olympia_guindy"
-      }
-    },
     "architectural": {
       "A-FLOR-OUTL": {
         "color": 7,
@@ -304,7 +668,8 @@
         "description": "Structural columns",
         "source_file": "consultancy_baseline_olympia_guindy"
       }
-    }
+    },
+    "other": {}
   },
   "blocks": [
     {
@@ -483,6 +848,7 @@
       "description": "Floor Trap / Nahani Trap (FT) - 2 DFU"
     }
   ],
+  "extracted_block_count": 0,
   "block_role_map": {
     "supply_diffuser": "SUPPLY_DIFFUSER",
     "return_grille": "RETURN_GRILLE",
@@ -514,6 +880,7 @@
     "text_styles": [
       "STANDARD"
     ],
+    "extracted_median_text_heights": {},
     "text_heights_m": {
       "room_label": 0.28,
       "duct_tag": 0.2,
@@ -523,15 +890,10 @@
       "legend_header": 0.26,
       "legend_item": 0.18
     },
-    "tag_formats": {
-      "duct_cfm": "650x400 / 3200 CFM",
-      "pipe_dn_slope": "DN100 @ 1:60",
-      "circuit_tag": "CKT-001 / 16A / 2.5mm2 Cu",
-      "lighting_tag": "LED 600x600 / 36W",
-      "fire_tag": "SP-LH (K-80) / MCP 1.4m AFFL"
-    },
+    "tag_format_examples": {},
     "leader_style": {
-      "has_leaders": true,
+      "has_leaders": false,
+      "leader_entity_count": 0,
       "arrow_size_m": 0.15
     },
     "legend_conventions": {
@@ -542,12 +904,18 @@
         "Layer",
         "Description"
       ],
-      "header_titles": [
-        "LEGEND & SYMBOLS",
-        "HVAC",
-        "FIRE & SAFETY",
-        "ELECTRICAL & LIGHTING",
-        "PLUMBING / PHE"
+      "pipe_legend_diameters_mm": [
+        25,
+        32,
+        40,
+        50,
+        65,
+        80,
+        100,
+        150
+      ],
+      "detected_headers": [
+        "DESCRIPTION"
       ]
     }
   }

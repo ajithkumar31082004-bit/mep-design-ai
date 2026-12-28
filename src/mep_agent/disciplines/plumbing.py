@@ -125,7 +125,7 @@ def run_plumbing(spatial: SpatialModel) -> DisciplineResult:
             dr_dn, dr_slope = ref.size_drainage_pipe_dn(dfu)
 
             if riser_origin is not None:
-                # Domestic Cold Water (CW)
+                # Domestic Cold Water (CWS / DWS)
                 if cw_lps > 0:
                     linear_runs.append(
                         LinearRun(
@@ -134,15 +134,15 @@ def run_plumbing(spatial: SpatialModel) -> DisciplineResult:
                             service="water_cold",
                             layer="P-DOMW-PIPE",
                             points=[riser_origin, room.centroid],
-                            size_label=f"DN{ws_dn} CPVC",
-                            tag=f"CW DN{ws_dn} ({ws_vel} m/s)",
+                            size_label=f"{ws_dn}Ø CWS",
+                            tag=f"{ws_dn}Ø CWS / DWS ({ws_vel} m/s)",
                             room_id=room.id,
                             elevation_mm=pipe_elev_mm,
                             outer_width_mm=float(ws_dn + 8),
                             outer_height_mm=float(min(ws_dn + 8, 48)),
                         )
                     )
-                # Domestic Hot Water (HW)
+                # Domestic Hot Water (HWS)
                 if hw_lps > 0:
                     hw_dn, hw_vel = ref.size_water_pipe_dn(hw_lps)
                     linear_runs.append(
@@ -152,15 +152,15 @@ def run_plumbing(spatial: SpatialModel) -> DisciplineResult:
                             service="water_hot",
                             layer="P-DOMW-HW",
                             points=[riser_origin, room.centroid],
-                            size_label=f"DN{hw_dn} CPVC",
-                            tag=f"HW DN{hw_dn} ({hw_vel} m/s)",
+                            size_label=f"{hw_dn}Ø HWS",
+                            tag=f"{hw_dn}Ø HWS ({hw_vel} m/s)",
                             room_id=room.id,
                             elevation_mm=pipe_elev_mm,
                             outer_width_mm=float(hw_dn + 14),
                             outer_height_mm=float(min(hw_dn + 14, 48)),
                         )
                     )
-                # Treated Flushing Water (FLSH)
+                # Treated Flushing Water (FWS)
                 if flsh_lps > 0:
                     fl_dn, fl_vel = ref.size_water_pipe_dn(flsh_lps)
                     linear_runs.append(
@@ -170,15 +170,16 @@ def run_plumbing(spatial: SpatialModel) -> DisciplineResult:
                             service="water_flushing",
                             layer="P-FLSH-PIPE",
                             points=[riser_origin, room.centroid],
-                            size_label=f"DN{fl_dn} CPVC",
-                            tag=f"FLSH DN{fl_dn} ({fl_vel} m/s)",
+                            size_label=f"{fl_dn}Ø FWS",
+                            tag=f"{fl_dn}Ø FWS DROP 1200mm AFFL",
                             room_id=room.id,
                             elevation_mm=pipe_elev_mm,
                             outer_width_mm=float(fl_dn + 8),
                             outer_height_mm=float(min(fl_dn + 8, 48)),
                         )
                     )
-                # Soil / Waste Drainage (DR) with slope
+                # Soil / Waste Drainage (SP / WP) with slope
+                dr_code = "SP" if room.room_type == RoomType.TOILET else "WP"
                 linear_runs.append(
                     LinearRun(
                         id=f"DR-{eq_idx:03d}",
@@ -186,8 +187,8 @@ def run_plumbing(spatial: SpatialModel) -> DisciplineResult:
                         service="drainage",
                         layer="P-SANR-PIPE",
                         points=[room.centroid, riser_origin],
-                        size_label=f"DN{dr_dn} @ {dr_slope}",
-                        tag=f"SW/WW DN{dr_dn} ({dr_slope})",
+                        size_label=f"{dr_dn}Ø {dr_code} @ {dr_slope}",
+                        tag=f"{dr_dn}Ø {dr_code} ({dr_slope})",
                         room_id=room.id,
                         elevation_mm=pipe_elev_mm,
                         outer_width_mm=float(dr_dn + 10),
@@ -200,16 +201,16 @@ def run_plumbing(spatial: SpatialModel) -> DisciplineResult:
                     tag=f"PLM-{eq_idx:03d}",
                     discipline=Discipline.PLUMBING,
                     category="Water Supply & Drainage (PHE)",
-                    description=f"CW DN{ws_dn} / DR DN{dr_dn} ({dr_slope}) | {room_wsfu:.1f} WSFU / {dfu} DFU",
+                    description=f"{ws_dn}Ø CWS / {dr_dn}Ø {'SP' if room.room_type == RoomType.TOILET else 'WP'} ({dr_slope}) | {room_wsfu:.1f} WSFU / {dfu} DFU",
                     room_id=room.id,
                     room_name=room.name,
                     quantity=total_blk_count,
                     position_x_m=room.centroid.x,
                     position_y_m=room.centroid.y,
                     capacity=f"{flow_lps:.2f} L/s | {room_wsfu:.1f} WSFU / {dfu} DFU",
-                    dimensions_mm=f"DN{ws_dn}/DN{dr_dn}",
+                    dimensions_mm=f"{ws_dn}Ø/{dr_dn}Ø",
                     code_reference="IS 1172:1993 / IS 2065:1983 / IS 1742:1983",
-                    notes=f"CW={cw_lps:.2f} L/s, HW={hw_lps:.2f} L/s, FLSH={flsh_lps:.2f} L/s",
+                    notes=f"CWS={cw_lps:.2f} L/s (450mm drop), HWS={hw_lps:.2f} L/s, FWS={flsh_lps:.2f} L/s (1050/1200mm drop)",
                 )
             )
             eq_idx += 1
@@ -225,8 +226,8 @@ def run_plumbing(spatial: SpatialModel) -> DisciplineResult:
                         service="rainwater",
                         layer="P-RAIN-PIPE",
                         points=[room.centroid, riser_origin],
-                        size_label=f"DN{rw_dn} @ {rw_slope}",
-                        tag=f"RWP DN{rw_dn} ({rw_slope})",
+                        size_label=f"{rw_dn}Ø RWP @ {rw_slope}",
+                        tag=f"{rw_dn}Ø RWP ({rw_slope})",
                         room_id=room.id,
                         elevation_mm=pipe_elev_mm,
                         outer_width_mm=float(rw_dn + 10),

@@ -104,10 +104,11 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
                         layer="F-SPRK-HEAD",
                         position=pt,
                         room_id=room.id,
-                        tag=f"SP-{hazard.hazard_class.split('(')[-1].rstrip(')')}",
+                        tag=f"SP-{hazard.hazard_class.split('(')[-1].rstrip(')')} K{hazard.k_factor_metric:.0f}-68C",
                         attributes={
                             "hazard_class": hazard.hazard_class,
                             "k_factor": hazard.k_factor_metric,
+                            "temp_rating_c": 68,
                             "density_mm_min": hazard.density_mm_min,
                         },
                     )
@@ -126,8 +127,8 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
                         service="sprinkler_main",
                         layer="F-SPRK-PIPE",
                         points=ordered,
-                        size_label=f"DN{sp_dn} MS",
-                        tag=f"SPRK DN{sp_dn} ({len(sp_pts)} heads)",
+                        size_label=f"{sp_dn}Ø MS",
+                        tag=f"{sp_dn}Ø SPRK ({len(sp_pts)} heads)",
                         room_id=room.id,
                         elevation_mm=round(ceiling_mm + 110.0, 1),
                         outer_width_mm=float(sp_dn + 10),
@@ -142,7 +143,7 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
                     tag=f"SPR-{eq_idx:03d}",
                     discipline=Discipline.FIRE,
                     category="Automatic Sprinkler System (IS 15105)",
-                    description=f"{hazard.hazard_class} sprinkler heads (K-{hazard.k_factor_metric:.0f})",
+                    description=f"{hazard.hazard_class} sprinkler heads (K-{hazard.k_factor_metric:.0f}, 68°C)",
                     room_id=room.id,
                     room_name=room.name,
                     quantity=len(sp_pts),
@@ -180,8 +181,8 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
                         layer="F-FA-MCP",
                         position=pt,
                         room_id=room.id,
-                        tag="MCP (1.4m AFFL)",
-                        attributes={"mounting_height_m": ref.MCP_MOUNTING_HEIGHT_M},
+                        tag="MCP (150x200mm SIGN)",
+                        attributes={"mounting_height_m": ref.MCP_MOUNTING_HEIGHT_M, "signage_mm": "150x200"},
                     )
                 )
                 blk_idx += 1
@@ -191,7 +192,7 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
                     tag=f"MCP-{eq_idx:03d}",
                     discipline=Discipline.FIRE,
                     category="Manual Call Point (MCP)",
-                    description="Break-glass addressable MCP (<= 30 m travel)",
+                    description="Break-glass addressable MCP + photoluminescent signage 150x200mm (<= 30 m travel)",
                     room_id=room.id,
                     room_name=room.name,
                     quantity=len(mcp_pts),
@@ -222,7 +223,7 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
                         position=pt,
                         room_id=room.id,
                         tag=ext_type,
-                        attributes={"rating": ext_rating},
+                        attributes={"rating": ext_rating, "signage_mm": "150x200"},
                     )
                 )
                 blk_idx += 1
@@ -232,7 +233,7 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
                     tag=f"EXT-{eq_idx:03d}",
                     discipline=Discipline.FIRE,
                     category="Fire Extinguisher (IS 2190)",
-                    description=ext_rating,
+                    description=f"{ext_rating} + 150x200mm signage",
                     room_id=room.id,
                     room_name=room.name,
                     quantity=len(ext_pts),
@@ -264,7 +265,8 @@ def run_fire_safety(spatial: SpatialModel) -> DisciplineResult:
                         layer="F-EXIT-SIGN",
                         position=pt,
                         room_id=room.id,
-                        tag="EXIT (3h Battery)",
+                        tag="EXIT LED 150x400mm",
+                        attributes={"signage_mm": "150x400", "backup_hr": 3},
                     )
                 )
                 blk_idx += 1

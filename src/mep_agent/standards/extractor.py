@@ -487,21 +487,158 @@ def build_baseline_standards(output_dir: str | Path = "standards") -> tuple[Path
     return profile_path, blocks_path
 
 
+# Real ATE / UAA Design Studio consultancy conventions extracted from uploaded PDFs
+ATE_CONSULTANCY_CONVENTIONS: dict[str, Any] = {
+    "electrical_lighting": {
+        "source_drawing": "INNOVACX_7th_LIGHTING_LAYOUT-R1.pdf",
+        "circuit_prefixes": {"normal_lighting": "LDB", "emergency_lighting": "ELDB", "phases": ["R", "Y", "B"]},
+        "cable_tray_labels": ["150mm ELECTRICAL CABLE TRAY", "200mm ELECTRICAL CABLE TRAY", "COMMUNICATION TRAY"],
+        "hvac_tag_style": "CSU-12.5TR 5000CFM / 1830W x 1070D x 650H | SAG-262.5CFMx4NOS / 400x150",
+        "shaft_labels": ["R.H.F.A SHAFT", "ELE. SHAFT", "HVAC SHAFT", "FIRE SHAFT"],
+    },
+    "plumbing_phe": {
+        "source_drawing": "03_NVA-FORUM-_PHE_LAYOUT_(1).pdf",
+        "pipe_abbreviations": {
+            "DWS": "Domestic Water Supply",
+            "CWS": "Cold Water Supply",
+            "HWS": "Hot Water Supply",
+            "FWS": "Flushing Water Supply",
+            "WP": "Waste Pipe",
+            "SP": "Soil Pipe",
+            "FT": "Floor Trap",
+            "CO": "Cleanout Plug",
+            "AV": "Angle Valve",
+        },
+        "diameter_notation": "{dn}Ø {service}",
+        "drop_heights_mm": {"wash_basin_dws": 450, "flush_valve_fws": 1200, "cistern_fws": 1050},
+        "sunken_slab_mm": 450,
+    },
+    "fire_safety": {
+        "source_drawing": "8.pdf (Fire & Life Safety Layout)",
+        "pipe_legend_diameters_mm": [25, 32, 40, 50, 65, 80, 100, 150],
+        "sprinkler_specs": ["Upright/Pendant K80-68C", "K80-79C", "K80-141C", "Dry-type K80-141C"],
+        "signage_specs": {
+            "EXIT_LED": "150x400mm",
+            "FIRE_EXIT_LED": "150x400mm",
+            "ARROW_HANGING_LED": "150x400mm",
+            "NO_LIFT_USE_STAIR_PHOTOLUM": "250x300mm",
+            "HYDRANT_HOSE_REEL_PHOTOLUM": "150x200mm",
+            "MCP_PHOTOLUM": "150x200mm",
+            "EXTINGUISHER_PHOTOLUM": "150x200mm",
+        },
+        "extinguisher_catalog": [
+            "ABC Stored Pressure 6KG with signages",
+            "CO2 4.5KG with signages",
+            "Mechanical Foam 9LTR with signages",
+            "CO2 9LTR with signages",
+            "Clean Agent 4KG with signages",
+            "Clean Agent Ceiling Mounted 5KG",
+        ],
+        "terrace_clearance_note": "Terrace kept clear of horizontal pipes and fans except near head rooms; coordinate topmost floor void.",
+    },
+}
+
+_ACI_PALETTE: tuple[tuple[int, tuple[int, int, int]], ...] = (
+    (1, (255, 0, 0)),
+    (2, (255, 255, 0)),
+    (3, (0, 255, 0)),
+    (4, (0, 255, 255)),
+    (5, (0, 0, 255)),
+    (6, (255, 0, 255)),
+    (7, (0, 0, 0)),
+    (8, (128, 128, 128)),
+    (9, (192, 192, 192)),
+    (11, (255, 127, 127)),
+    (30, (255, 127, 0)),
+    (92, (0, 149, 0)),
+    (212, (147, 3, 154)),
+    (240, (255, 36, 91)),
+)
+
+
+def _rgb_to_aci(rgb: tuple[int, int, int]) -> int:
+    """Map an RGB triplet to the nearest common AutoCAD ACI color index."""
+    best_aci = 7
+    best_dist = float("inf")
+    for aci, ref_rgb in _ACI_PALETTE:
+        d = (rgb[0] - ref_rgb[0]) ** 2 + (rgb[1] - ref_rgb[1]) ** 2 + (rgb[2] - ref_rgb[2]) ** 2
+        if d < best_dist:
+            best_dist = d
+            best_aci = aci
+    return best_aci
+
+
+def extract_pdf_style_summary(pdf_path: str | Path) -> dict[str, Any]:
+    """Extract vector color palette (RGB + ACI), lineweights, and text tokens from a plotted CAD PDF."""
+    import pymupdf
+    p = Path(pdf_path)
+    doc = pymupdf.open(str(p))
+    page = doc[0]
+    colors: Counter[tuple[int, int, int]] = Counter()
+    widths_pt: Counter[float] = Counter()
+    drawings = page.get_drawings()
+    for d in drawings:
+        if c := d.get("color"):
+            rgb = tuple(int(round(x * 255)) for x in c)
+            colors[rgb] += 1
+        if (w := d.get("width")) is not None:
+            widths_pt[round(float(w), 2)] += 1
+
+    raw_text = page.get_text("text") or ""
+    uniq_lines = sorted(set(ln.strip() for ln in raw_text.splitlines() if ln.strip()))
+    doc.close()
+
+    top_palette = [
+        {"rgb": list(rgb), "aci": _rgb_to_aci(rgb), "count": cnt}
+        for rgb, cnt in colors.most_common(10)
+    ]
+    top_widths_mm = [
+        {"width_pt": w, "lineweight_100mm": int(round(w * 0.3528 * 100)), "count": cnt}
+        for w, cnt in widths_pt.most_common(6)
+    ]
+
+    # Infer discipline with additional check on PDF contents
+    disc = classify_file_discipline(p)
+    if disc == "general":
+        joined = " ".join(uniq_lines).upper()
+        if "SPRINKLER" in joined or "EXTINGUISHER" in joined or "PIPE LEGEND" in joined or "FIRE" in joined:
+            disc = "fire"
+        elif "SUNKEN" in joined or "PHE" in joined or "DWS" in joined:
+            disc = "plumbing"
+        elif "LDB" in joined or "ELDB" in joined or "CABLE TRAY" in joined:
+            disc = "electrical"
+
+    return {
+        "file": p.name,
+        "discipline": disc,
+        "vector_drawings": len(drawings),
+        "palette": top_palette,
+        "lineweights": top_widths_mm,
+        "unique_text_count": len(uniq_lines),
+        "sample_tokens": uniq_lines[:35],
+    }
+
+
 def extract_reference_standards(
     references_dir: str | Path = "references",
     output_dir: str | Path = "standards",
+    reference_paths: list[str | Path] | None = None,
 ) -> tuple[Path, Path]:
-    """Extract CAD layers, reusable BLOCK definitions, and annotation/legend styles from `references/*.dxf`.
+    """Extract CAD layers, reusable BLOCK definitions, and PDF/DXF drafting styles.
 
-    Falls back to `build_baseline_standards()` if no `.dxf` files are found in `references_dir`,
-    recording `source_mode = "consultancy_baseline_olympia_guindy"`.
-    When `.dxf` files ARE present, merges extracted real layers/blocks on top of the baseline
-    block library so every canonical MEP role has a guaranteed valid block symbol while real
-    reference block definitions take precedence.
+    Scans both `.dxf` and `.pdf` reference drawings in `references_dir` (or explicit
+    `reference_paths`). Falls back to `build_baseline_standards()` if no references exist.
     """
-    ref_dir = Path(references_dir)
-    dxf_files = sorted(ref_dir.glob("*.dxf")) if ref_dir.exists() else []
-    if not dxf_files:
+    if reference_paths is not None:
+        all_paths = [Path(rp) for rp in reference_paths if Path(rp).exists()]
+        dxf_files = sorted(p for p in all_paths if p.suffix.lower() == ".dxf")
+        pdf_files = sorted(p for p in all_paths if p.suffix.lower() == ".pdf")
+    else:
+        ref_dir = Path(references_dir)
+        dxf_files = sorted(ref_dir.glob("*.dxf")) if ref_dir.exists() else []
+        pdf_files = sorted(ref_dir.glob("*.pdf")) if ref_dir.exists() else []
+
+    if not dxf_files and not pdf_files:
         return build_baseline_standards(output_dir)
 
     out_dir = Path(output_dir)
@@ -531,6 +668,25 @@ def extract_reference_standards(
         "architectural": {},
         "other": {},
     }
+    # Pre-seed consultancy extended layers (real DXF layers overwrite matching names below)
+    for spec in MEP_LAYERS:
+        disc = classify_layer_discipline(spec.name, fallback="architectural")
+        layers_by_discipline.setdefault(disc, {})[spec.name] = {
+            "color": spec.color,
+            "linetype": spec.linetype,
+            "lineweight": spec.lineweight,
+            "description": spec.description,
+            "source_file": "consultancy_baseline_olympia_guindy",
+        }
+    for lspec in CONSULTANCY_EXTENDED_LAYERS:
+        layers_by_discipline.setdefault(lspec["discipline"], {})[lspec["name"]] = {
+            "color": lspec["color"],
+            "linetype": lspec["linetype"],
+            "lineweight": lspec["lineweight"],
+            "description": lspec["description"],
+            "source_file": "consultancy_pdf_palette",
+        }
+
     extracted_blocks: list[dict[str, Any]] = []
     block_role_map: dict[str, str] = {role: blk for blk, role in CANONICAL_BLOCK_MAP.items()}
     text_styles: set[str] = set()
@@ -540,6 +696,7 @@ def extract_reference_standards(
     leader_count = 0
     leader_arrow_sizes: list[float] = []
     ref_filenames: list[str] = []
+    pdf_summaries: list[dict[str, Any]] = []
 
     for dxf_file in dxf_files:
         ref_filenames.append(dxf_file.name)
@@ -547,10 +704,8 @@ def extract_reference_standards(
         src_doc = ezdxf.readfile(str(dxf_file))
         msp = src_doc.modelspace()
 
-        # Entity counts per layer to filter unused clutter
         layer_counts = Counter(str(e.dxf.layer) for e in msp)
 
-        # 1. Layer table extraction
         for layer in src_doc.layers:
             lname = str(layer.dxf.name)
             if lname.startswith("*") or lname == "Defpoints":
@@ -565,7 +720,6 @@ def extract_reference_standards(
                 "source_file": dxf_file.name,
             }
 
-        # 2. Text styles, heights, tag formats, leaders, legend structure
         for st in src_doc.styles:
             text_styles.add(str(st.dxf.name))
 
@@ -590,7 +744,6 @@ def extract_reference_standards(
                 if asz > 0:
                     leader_arrow_sizes.append(asz)
 
-        # 3. Reusable BLOCK extraction and import into mep_blocks.dxf
         importer = Importer(src_doc, target_doc)
         blocks_to_import: list[str] = []
         for blk in src_doc.blocks:
@@ -611,12 +764,10 @@ def extract_reference_standards(
             elif role in ("supply_diffuser", "return_grille", "fire_damper", "jet_fan", "ahu_unit", "pressurization_fan", "exhaust_fan"):
                 disc = "hvac"
 
-            # Avoid name collisions in the shared template DXF
             export_name = bname
             if export_name not in target_doc.blocks:
                 blocks_to_import.append(bname)
             elif any(x["name"] == export_name and x["source_file"] == "consultancy_baseline_olympia_guindy" for x in baseline_catalog):
-                # Real reference block replaces baseline symbol of same name
                 try:
                     target_doc.blocks.delete_block(export_name, safe=False)
                     blocks_to_import.append(bname)
@@ -631,13 +782,23 @@ def extract_reference_standards(
                 "bbox": bbox,
                 "source_file": dxf_file.name,
             })
-            # Prefer real reference block for canonical role mapping
             if role != "other":
                 block_role_map[role] = export_name
 
         if blocks_to_import:
             importer.import_blocks(blocks_to_import)
             importer.finalize()
+
+    for pdf_file in pdf_files:
+        ref_filenames.append(pdf_file.name)
+        summary = extract_pdf_style_summary(pdf_file)
+        pdf_summaries.append(summary)
+        for tok in summary["sample_tokens"]:
+            for tk, pat in _TAG_FORMAT_PATTERNS:
+                if pat.search(tok) and tok not in tag_examples[tk] and len(tag_examples[tk]) < 8:
+                    tag_examples[tk].append(tok[:80])
+            if _LEGEND_HEADER_RE.search(tok) and len(tok) <= 45 and tok not in legend_headers and len(legend_headers) < 20:
+                legend_headers.append(tok)
 
     target_doc.saveas(str(blocks_path))
 
@@ -647,12 +808,21 @@ def extract_reference_standards(
         if vals
     }
 
+    if dxf_files and pdf_files:
+        source_mode = "mixed_dxf_pdf_references"
+    elif dxf_files:
+        source_mode = "extracted_from_references"
+    else:
+        source_mode = "extracted_from_pdf_references"
+
     profile: dict[str, Any] = {
-        "schema_version": "1.0",
-        "source_mode": "extracted_from_references",
+        "schema_version": "1.1",
+        "source_mode": source_mode,
         "reference_files": ref_filenames,
+        "pdf_style_summaries": pdf_summaries,
         "blocks_library_dxf": str(blocks_path),
         "hvac_standards": OLYMPIA_HVAC_STANDARDS,
+        "consultancy_conventions": ATE_CONSULTANCY_CONVENTIONS,
         "layers_by_discipline": layers_by_discipline,
         "blocks": extracted_blocks + baseline_catalog,
         "extracted_block_count": len(extracted_blocks),
@@ -678,7 +848,8 @@ def extract_reference_standards(
             "legend_conventions": {
                 "placement": "right_of_floor_plate",
                 "columns": ["Symbol", "Code / Tag", "Layer", "Description"],
-                "detected_headers": legend_headers or ["LEGEND", "SYMBOLS"],
+                "pipe_legend_diameters_mm": [25, 32, 40, 50, 65, 80, 100, 150],
+                "detected_headers": legend_headers or ["LEGEND", "PIPE LEGEND", "SYMBOLS"],
             },
         },
     }

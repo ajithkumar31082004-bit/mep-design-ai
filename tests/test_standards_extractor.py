@@ -98,3 +98,26 @@ def test_baseline_standards_generation(tmp_path: Path):
     lib_doc = ezdxf.readfile(str(blocks_path))
     for required in ("LIGHT_FIXTURE_600", "SWITCH_1GANG", "WC_FIXTURE", "WASH_BASIN", "SMOKE_DETECTOR", "SPRINKLER_HEAD", "SUPPLY_DIFFUSER"):
         assert required in lib_doc.blocks
+
+
+def test_extract_reference_standards_from_pdf_fallback(tmp_path: Path):
+    import pymupdf
+    ref_dir = tmp_path / "refs_pdf"
+    ref_dir.mkdir()
+    pdf_path = ref_dir / "MOCK_FIRE_LAYOUT.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page(width=400, height=300)
+    page.draw_line((20, 20), (150, 20), color=(1.0, 0.14, 0.35), width=0.96)
+    page.insert_text((30, 50), "PIPE LEGEND SPRINKLER K80-68C", fontsize=10)
+    doc.save(str(pdf_path))
+    doc.close()
+
+    profile_path, blocks_path = extract_reference_standards(ref_dir, tmp_path / "std_pdf")
+    profile = load_reference_profile(profile_path)
+    assert profile is not None
+    assert profile["source_mode"] == "extracted_from_pdf_references"
+    assert profile["pdf_style_summaries"][0]["discipline"] == "fire"
+    assert profile["pdf_style_summaries"][0]["palette"][0]["aci"] == 240
+    assert "consultancy_conventions" in profile
+    assert blocks_path.exists()
+

@@ -240,6 +240,26 @@ def _draw_legend(
         y_cursor -= row_h
         msp.add_line((ox, y_cursor), (ox + table_w, y_cursor), dxfattribs={"layer": "G-LEGEND"})
 
+    # Add ATE-style PIPE LEGEND (25Ø-150Ø) when Fire or Plumbing is active
+    if Discipline.FIRE in active_disciplines or Discipline.PLUMBING in active_disciplines:
+        pipe_dias = (reference_profile or {}).get("annotations", {}).get("legend_conventions", {}).get(
+            "pipe_legend_diameters_mm", [25, 32, 40, 50, 65, 80, 100, 150]
+        )
+        py = y_cursor - 0.9
+        pw = 5.2
+        prh = 0.55
+        ptot = 0.75 + len(pipe_dias) * prh
+        msp.add_lwpolyline([(ox, py), (ox + pw, py), (ox + pw, py - ptot), (ox, py - ptot)], close=True, dxfattribs={"layer": "G-LEGEND"})
+        msp.add_text("PIPE LEGEND", dxfattribs={"layer": "G-LEGEND", "height": 0.24}).set_placement((ox + pw / 2.0, py - 0.375), align=TextEntityAlignment.MIDDLE_CENTER)
+        msp.add_line((ox, py - 0.75), (ox + pw, py - 0.75), dxfattribs={"layer": "G-LEGEND"})
+        cy = py - 0.75
+        for dia in pipe_dias:
+            ym = cy - prh / 2.0
+            msp.add_text(f"{dia}Ø", dxfattribs={"layer": "G-LEGEND", "height": 0.18}).set_placement((ox + 0.9, ym), align=TextEntityAlignment.MIDDLE_CENTER)
+            msp.add_line((ox + 1.9, ym), (ox + pw - 0.4, ym), dxfattribs={"layer": "F-SPRK-PIPE" if Discipline.FIRE in active_disciplines else "P-DOMW-PIPE"})
+            cy -= prh
+            msp.add_line((ox, cy), (ox + pw, cy), dxfattribs={"layer": "G-LEGEND"})
+
 
 def write_mep_dxf(
     design: MEPDesignOutput,

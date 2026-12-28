@@ -151,7 +151,7 @@ def run_electrical(
                     layer="E-CABLE-TRAY",
                     points=[panel_origin, knee, room.centroid],
                     size_label=f"{tray_w}x60mm",
-                    tag=f"CT {tray_w}mm ({cable_mm2}mm2 Cu)",
+                    tag=f"{tray_w}mm ELECTRICAL CABLE TRAY ({cable_mm2}mm2 Cu)",
                     room_id=room.id,
                     elevation_mm=round(ceiling_mm + 55.0, 1),
                     outer_width_mm=float(tray_w),
@@ -198,6 +198,8 @@ def run_electrical(
             blk_idx += 1
 
             ordered_ltg = [sw_pt] + sorted(ltg_pts, key=lambda p: (round(p.y, 1), p.x))
+            is_em_ltg = room.room_type in (RoomType.STAIRCASE, RoomType.CORRIDOR, RoomType.REFUGE_FLOOR, RoomType.LIFT_CORE)
+            ltg_ckt_tag = f"ELDB-C{ckt_idx - 1}" if is_em_ltg else f"LDB-{phase if phase != '3PH' else 'R'}{ckt_idx - 1}"
             if len(ordered_ltg) >= 2:
                 linear_runs.append(
                     LinearRun(
@@ -207,7 +209,7 @@ def run_electrical(
                         layer="E-LTG-CIRC",
                         points=ordered_ltg,
                         size_label="20mm PVC",
-                        tag=f"LTG CKT-{ckt_idx - 1:03d}",
+                        tag=ltg_ckt_tag,
                         room_id=room.id,
                         elevation_mm=round(ceiling_mm + 20.0, 1),
                         outer_width_mm=20.0,
